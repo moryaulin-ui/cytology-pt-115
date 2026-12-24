@@ -1,0 +1,3230 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>115年台灣臨床細胞學會細胞病理能力試驗測驗</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --primary: #0f4c81;
+      --primary-light: #1e6bb8;
+      --surface: #ffffff;
+      --bg: #f4f7fa;
+    }
+    body {
+      font-family: "Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    .option-card {
+      transition: all 0.16s ease;
+    }
+    .option-card:hover {
+      border-color: #93c5fd;
+      background-color: #f8fbff;
+    }
+    .option-card.selected {
+      border-color: #0f4c81;
+      background-color: #eff6ff;
+      box-shadow: 0 0 0 1px #0f4c81;
+    }
+    .option-card.selected-pos {
+      border-color: #be123c;
+      background-color: #fff1f2;
+      box-shadow: 0 0 0 1px #be123c;
+    }
+    .option-card.selected-neg {
+      border-color: #047857;
+      background-color: #ecfdf5;
+      box-shadow: 0 0 0 1px #047857;
+    }
+    .nav-pill {
+      transition: all 0.15s ease;
+    }
+    .fade-in {
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @media print {
+      body { background: #ffffff !important; }
+      .no-print { display: none !important; }
+      .print-break-inside { break-inside: avoid; }
+      .shadow-sm, .shadow-md, .shadow-lg { box-shadow: none !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-[#0f4c81] text-white shadow-sm sticky top-0 z-30 no-print">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
+          <i data-lucide="microscope" class="w-5 h-5 text-sky-200"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold tracking-tight truncate">115年台灣臨床細胞學會細胞病理能力試驗測驗</h1>
+          <p id="header-subtitle" class="text-[11px] sm:text-xs text-sky-200 truncate">細胞學檢查｜玻片顯微鏡閱片｜SOP07051-(01) v1.0</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0 flex-wrap">
+        <!-- Timer -->
+        <div class="flex items-center gap-1.5 bg-white/10 rounded-lg px-2.5 py-1.5 text-xs font-mono">
+          <i data-lucide="clock" class="w-3.5 h-3.5 text-sky-200"></i>
+          <span id="timer-display">00:00</span>
+          <button type="button" id="btn-timer-toggle" class="ml-1 p-0.5 rounded hover:bg-white/20" title="暫停／繼續計時" aria-label="暫停或繼續計時">
+            <i data-lucide="pause" class="w-3.5 h-3.5"></i>
+          </button>
+          <button type="button" id="btn-timer-reset" class="p-0.5 rounded hover:bg-white/20" title="重設計時" aria-label="重設計時">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+
+        <!-- Google Sheets Apps Script Sync Button -->
+        <button type="button" id="btn-open-sync-modal" class="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 text-white text-xs font-medium px-2.5 py-1.5 rounded-lg transition">
+          <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-slate-300 shrink-0"></span>
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">試算表連動</span>
+        </button>
+
+        <!-- Answer Key Config Button -->
+        <button type="button" id="btn-open-key-modal" class="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 text-white text-xs font-medium px-2.5 py-1.5 rounded-lg transition">
+          <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">標準答案</span>
+          <span id="key-badge-count" class="bg-sky-300/30 text-sky-100 text-[10px] px-1.5 py-0.5 rounded-full">0/11</span>
+        </button>
+
+        <!-- Role Analytics Button -->
+        <button type="button" id="btn-toggle-analytics" class="flex items-center gap-1.5 bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/40 text-amber-100 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition">
+          <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">成績分析</span>
+        </button>
+
+        <!-- History Button -->
+        <button type="button" id="btn-open-history-modal" class="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 text-white text-xs font-medium px-2.5 py-1.5 rounded-lg transition">
+          <i data-lucide="history" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">紀錄</span>
+          <span id="history-badge-count" class="bg-sky-300/30 text-sky-100 text-[10px] px-1.5 py-0.5 rounded-full">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-5 space-y-4">
+
+    <!-- Examinee Info & Progress Bar (Hidden when showing submitted result) -->
+    <section id="control-panel" class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3 no-print">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+        <!-- 職類別 (C欄) -->
+        <div class="md:col-span-3">
+          <label for="role-input" class="block text-xs font-semibold text-slate-600 mb-1">
+            職類別 <span class="text-rose-500">*</span>
+          </label>
+          <div class="relative">
+            <i data-lucide="briefcase-medical" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <select
+              id="role-input"
+              class="w-full pl-9 pr-8 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0f4c81]/30 focus:border-[#0f4c81] appearance-none"
+            >
+              <option value="">請選擇職類別</option>
+              <option value="醫檢師">醫檢師</option>
+              <option value="主治醫師">主治醫師</option>
+              <option value="住院醫師">住院醫師</option>
+            </select>
+            <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          </div>
+        </div>
+
+        <!-- 測試者姓名 (D欄) -->
+        <div class="md:col-span-3">
+          <label for="examinee-input" class="block text-xs font-semibold text-slate-600 mb-1">
+            測試者姓名 <span class="text-rose-500">*</span>
+          </label>
+          <div class="relative">
+            <i data-lucide="user-check" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input
+              type="text"
+              id="examinee-input"
+              placeholder="請輸入測試者姓名"
+              class="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0f4c81]/30 focus:border-[#0f4c81]"
+            />
+          </div>
+        </div>
+
+        <!-- Progress -->
+        <div class="md:col-span-3">
+          <div class="flex items-center justify-between text-xs text-slate-600 mb-1">
+            <span class="font-semibold">作答進度</span>
+            <span id="progress-text" class="font-bold text-[#0f4c81]">0 / 11 題</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="progress-bar" class="h-full bg-[#0f4c81] rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <p id="sub-progress-text" class="text-[11px] text-slate-500 mt-1">教育性單選題：0 / 11 題</p>
+        </div>
+
+        <!-- View Mode -->
+        <div class="md:col-span-3 flex items-center justify-end gap-2">
+          <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+            <button type="button" id="btn-mode-single" class="px-2.5 py-1.5 text-xs font-medium rounded-md bg-white text-[#0f4c81] shadow-sm transition">
+              單題專注
+            </button>
+            <button type="button" id="btn-mode-all" class="px-2.5 py-1.5 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900 transition">
+              總覽清單
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Cloud Sync Banner (Compact) -->
+      <div id="sync-inline-bar" class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-slate-50 border border-slate-200/80 text-xs">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="sync-inline-badge" class="inline-flex items-center gap-1.5 font-semibold text-slate-600">
+            <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+            尚未設定 Apps Script 雲端連動（目前僅本機儲存）
+          </span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="btn-quick-pull" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 font-medium transition">
+            <i data-lucide="cloud-download" class="w-3.5 h-3.5 text-[#0f4c81]"></i> 同步題目與解答
+          </button>
+          <button type="button" id="btn-inline-open-sync" class="text-[#0f4c81] hover:underline font-semibold">
+            設定連動 / 取得 Apps Script
+          </button>
+        </div>
+      </div>
+
+      <!-- Collapsible Reference Guidelines -->
+      <div class="border-t border-slate-100 pt-2">
+        <button type="button" id="btn-toggle-guide" class="w-full flex items-center justify-between text-xs font-semibold text-slate-600 hover:text-[#0f4c81] transition py-1">
+          <span class="flex items-center gap-1.5">
+            <i data-lucide="info" class="w-4 h-4 text-[#0f4c81]"></i>
+            判讀結果說明與物件資料規範（點擊展開／收合）
+          </span>
+          <i id="guide-chevron" data-lucide="chevron-down" class="w-4 h-4 transition-transform"></i>
+        </button>
+        <div id="guide-content" class="hidden mt-2 p-3.5 bg-slate-50 rounded-lg border border-slate-200 text-xs text-slate-700 space-y-2 fade-in">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="bg-rose-50/70 border border-rose-200/80 rounded-lg p-2.5">
+              <div class="font-bold text-rose-800 mb-0.5">陽性（Positive）</div>
+              <p id="guide-pos-text" class="text-rose-900/85 leading-relaxed">Positive for malignancy, including definite or suspicious for malignancy.</p>
+            </div>
+            <div class="bg-emerald-50/70 border border-emerald-200/80 rounded-lg p-2.5">
+              <div class="font-bold text-emerald-800 mb-0.5">陰性（Negative）</div>
+              <p id="guide-neg-text" class="text-emerald-900/85 leading-relaxed">Negative for malignancy, including normal, reactive or inflammatory change, and benign tumor/ neoplasm.</p>
+            </div>
+          </div>
+          <div id="guide-meta-strip" class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500 pt-1">
+            <span><strong class="text-slate-700">備註：</strong>單選題僅供教育性參考，不列入評核成績。</span>
+            <span><strong class="text-slate-700">項目：</strong>細胞學檢查</span>
+            <span><strong class="text-slate-700">物件型式：</strong>玻片</span>
+            <span><strong class="text-slate-700">檢測方法：</strong>顯微鏡閱片</span>
+            <span><strong class="text-slate-700">發行日期：</strong>2025/08/15</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quiz Workspace -->
+    <div id="quiz-workspace" class="space-y-4">
+      <!-- Question Navigator Matrix (Single Mode) / Filter Bar (All Mode) -->
+      <section id="nav-strip" class="bg-white rounded-xl border border-slate-200 shadow-sm p-3 no-print">
+        <div id="single-nav-container" class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5" id="question-pills"></div>
+          <div class="flex items-center gap-3 text-[11px] text-slate-500">
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#0f4c81] inline-block"></span>目前</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>已答</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>待複查</span>
+          </div>
+        </div>
+
+        <div id="all-filter-container" class="hidden flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5" id="filter-buttons">
+            <button type="button" data-filter="all" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-[#0f4c81] text-white">全部 (11)</button>
+            <button type="button" data-filter="unanswered" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">未作答 (11)</button>
+            <button type="button" data-filter="answered" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">已作答 (0)</button>
+            <button type="button" data-filter="flagged" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">待複查 (0)</button>
+          </div>
+          <span id="all-count-summary" class="text-xs text-slate-500">共 11 題｜92 個教育性單選選項</span>
+        </div>
+      </section>
+
+      <!-- Questions Render Container -->
+      <div id="questions-container" class="space-y-4"></div>
+
+      <!-- Bottom Action Bar -->
+      <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-3.5 flex flex-wrap items-center justify-between gap-3 no-print">
+        <div id="single-pagination" class="flex items-center gap-2">
+          <button type="button" id="btn-prev" class="flex items-center gap-1 px-3.5 py-2 rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i> 上一題
+          </button>
+          <button type="button" id="btn-next" class="flex items-center gap-1 px-3.5 py-2 rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition">
+            下一題 <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 ml-auto">
+          <button type="button" id="btn-clear-answers" class="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-50 transition">
+            <i data-lucide="trash-2" class="w-4 h-4"></i> 清空作答
+          </button>
+          <button type="button" id="btn-submit-quiz" class="flex items-center gap-1.5 px-5 py-2 rounded-lg bg-[#0f4c81] hover:bg-[#0b3a63] text-white text-sm font-semibold shadow-sm transition">
+            <i data-lucide="send" class="w-4 h-4"></i> 交卷並檢視結果
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Results View (Hidden initially) -->
+    <section id="results-view" class="hidden space-y-4 fade-in">
+      <!-- Summary Banner -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+        <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
+          <div>
+            <div class="flex flex-wrap items-center gap-2 mb-2">
+              <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+                <i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i> 測驗已完成交卷
+              </span>
+              <span id="result-cloud-badge" class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                <i data-lucide="cloud-off" class="w-3.5 h-3.5"></i> 尚未同步至試算表
+              </span>
+            </div>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900">115年台灣臨床細胞學會細胞病理能力試驗測驗結果</h2>
+            <p id="result-meta" class="text-xs sm:text-sm text-slate-500 mt-1"></p>
+          </div>
+          <div class="flex flex-wrap gap-2 no-print">
+            <button type="button" id="btn-push-current-result" class="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+              <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i> 送到試算表
+            </button>
+            <button type="button" id="btn-back-to-edit" class="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 text-xs font-medium text-slate-700 hover:bg-slate-50 transition">
+              <i data-lucide="pencil" class="w-3.5 h-3.5"></i> 返回修改
+            </button>
+            <button type="button" id="btn-copy-tsv" class="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#0f4c81] text-xs font-medium text-[#0f4c81] hover:bg-sky-50 transition">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i> 複製 TSV
+            </button>
+            <button type="button" id="btn-export-csv" class="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0f4c81] hover:bg-[#0b3a63] text-white text-xs font-semibold transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> 匯出 CSV
+            </button>
+            <button type="button" id="btn-print-report" class="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-medium transition">
+              <i data-lucide="printer" class="w-3.5 h-3.5"></i> 列印／PDF
+            </button>
+          </div>
+        </div>
+
+        <!-- KPI Cards -->
+        <div id="result-kpi-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4"></div>
+      </div>
+
+      <!-- Detailed Table -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-bold text-slate-800">逐題判讀明細表</h3>
+          <button type="button" id="btn-result-open-key" class="text-xs font-medium text-[#0f4c81] hover:underline flex items-center gap-1 no-print">
+            <i data-lucide="key-round" class="w-3.5 h-3.5"></i> 設定／修改標準答案進行自動評分
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
+                <th class="py-2.5 px-3 whitespace-nowrap">題號</th>
+                <th class="py-2.5 px-3 whitespace-nowrap">檢體別 / 編號</th>
+                <th class="py-2.5 px-3 whitespace-nowrap">比對實驗室判讀</th>
+                <th class="py-2.5 px-3">單選題判讀（教育性參考）</th>
+                <th class="py-2.5 px-3 whitespace-nowrap">評核比對</th>
+              </tr>
+            </thead>
+            <tbody id="result-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Role-Based Score Analytics Dashboard (Hidden initially) -->
+    <section id="analytics-view" class="hidden space-y-4 fade-in">
+      <!-- Top Bar -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+        <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0f4c81] bg-sky-50 border border-sky-200 px-2.5 py-1 rounded-full mb-2">
+              <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i> 各職類成績與共識分析儀表板
+            </span>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900">115年細胞病理能力試驗｜各職類表現分析</h2>
+            <p id="analytics-subtitle" class="text-xs sm:text-sm text-slate-500 mt-1">即時彙整 Google 試算表「表單回覆」與本機紀錄</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <select id="analytics-source-select" class="px-2.5 py-2 text-xs font-medium bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#0f4c81]">
+              <option value="cloud">資料來源：雲端試算表（表單回覆）</option>
+              <option value="merged">資料來源：雲端＋本機合併</option>
+              <option value="local">資料來源：僅本機紀錄</option>
+            </select>
+            <button type="button" id="btn-analytics-sync" class="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#0f4c81] hover:bg-[#0b3a63] text-white text-xs font-semibold transition">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> 重新同步試算表
+            </button>
+            <button type="button" id="btn-analytics-export" class="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#0f4c81] text-[#0f4c81] hover:bg-sky-50 text-xs font-semibold transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> 匯出分析 CSV
+            </button>
+            <button type="button" id="btn-analytics-print" class="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-medium transition">
+              <i data-lucide="printer" class="w-3.5 h-3.5"></i> 列印報表
+            </button>
+            <button type="button" id="btn-analytics-back" class="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 text-xs font-medium text-slate-700 hover:bg-slate-50 transition">
+              <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> 返回測驗
+            </button>
+          </div>
+        </div>
+
+        <!-- Notice when Answer Key is not yet configured -->
+        <div id="analytics-nokey-banner" class="hidden mt-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900">
+          <div class="flex items-start gap-2">
+            <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+            <span>目前尚未設定標準答案，系統先以<strong>「各職類作答人次與逐題判讀共識度」</strong>呈現；設定標準答案後將自動顯示各職類正確率、高低分與易錯題排行。</span>
+          </div>
+          <button type="button" id="btn-analytics-open-key" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold shrink-0">
+            設定標準答案
+          </button>
+        </div>
+
+        <!-- Analytics KPI Row -->
+        <div id="analytics-kpi-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4"></div>
+      </div>
+
+      <!-- Charts & Role Comparison Table -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-5 bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+          <h3 id="analytics-chart-title" class="text-sm font-bold text-slate-800 mb-3">各職類表現比較圖</h3>
+          <div class="relative h-72">
+            <canvas id="role-analytics-chart"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+          <div class="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-800">各職類成績彙總表</h3>
+            <span id="analytics-role-badge" class="text-[11px] text-slate-500">依職類別分組統計</span>
+          </div>
+          <div class="overflow-x-auto flex-1">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
+                  <th class="py-2.5 px-3 whitespace-nowrap">職類別</th>
+                  <th class="py-2.5 px-3 whitespace-nowrap">受測人次</th>
+                  <th class="py-2.5 px-3 whitespace-nowrap">比對評核平均</th>
+                  <th class="py-2.5 px-3 whitespace-nowrap">最高 / 最低</th>
+                  <th class="py-2.5 px-3 whitespace-nowrap">教育性單選一致率</th>
+                </tr>
+              </thead>
+              <tbody id="analytics-role-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Per-Question Accuracy / Consensus Matrix -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-slate-800">逐題答對率與判讀分布（第 1 – 11 題）</h3>
+            <p class="text-[11px] text-slate-500">檢視各張玻片在整體與不同職類間的正確率、陽性率與最常選單選代碼</p>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
+                <th class="py-2.5 px-3 whitespace-nowrap">題號 / 檢體別</th>
+                <th class="py-2.5 px-3 whitespace-nowrap">陽性判讀比例</th>
+                <th class="py-2.5 px-3 whitespace-nowrap">整體正確率／共識</th>
+                <th class="py-2.5 px-3 whitespace-nowrap">醫檢師</th>
+                <th class="py-2.5 px-3 whitespace-nowrap">主治醫師</th>
+                <th class="py-2.5 px-3 whitespace-nowrap">住院醫師</th>
+                <th class="py-2.5 px-3">最常選單選代碼</th>
+              </tr>
+            </thead>
+            <tbody id="analytics-question-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Individual Examinees Breakdown -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-bold text-slate-800">受測者個別成績明細</h3>
+          <div class="flex items-center gap-2 no-print">
+            <label for="analytics-role-filter" class="text-xs text-slate-500">篩選職類：</label>
+            <select id="analytics-role-filter" class="px-2.5 py-1 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#0f4c81]">
+              <option value="all">全部職類</option>
+              <option value="醫檢師">醫檢師</option>
+              <option value="主治醫師">主治醫師</option>
+              <option value="住院醫師">住院醫師</option>
+              <option value="其他">其他／未分類</option>
+            </select>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
+                <th class="py-2.5 px-3 whitespace-nowrap">交卷時間</th>
+                <th class="py-2.5 px-3 whitespace-nowrap">職類別</th>
+                <th class="py-2.5 px-3 whitespace-nowrap">測試者姓名</th>
+                <th class="py-2.5 px-3 whitespace-nowrap">完成題數</th>
+                <th class="py-2.5 px-3 whitespace-nowrap">比對評核得分</th>
+                <th class="py-2.5 px-3 whitespace-nowrap">教育性單選</th>
+              </tr>
+            </thead>
+            <tbody id="analytics-records-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Confirm Modal -->
+  <div id="modal-confirm" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4 fade-in">
+      <div class="flex items-start gap-3">
+        <div id="modal-confirm-icon" class="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 id="modal-confirm-title" class="text-base font-bold text-slate-900">確認操作</h3>
+          <p id="modal-confirm-desc" class="text-sm text-slate-600 mt-1 leading-relaxed"></p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" id="btn-modal-cancel" class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">取消</button>
+        <button type="button" id="btn-modal-ok" class="px-4 py-2 rounded-lg bg-[#0f4c81] hover:bg-[#0b3a63] text-white text-sm font-semibold">確認</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Google Sheets Apps Script Two-Way Sync Modal -->
+  <div id="modal-sync" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-xl fade-in">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="refresh-cw" class="w-4 h-4 text-[#0f4c81]"></i> Google 試算表雙向連動（Apps Script）
+          </h3>
+          <p class="text-xs text-slate-500 mt-0.5">將網頁作答即時寫入「表單回覆」（A:Z），並可從試算表雙向同步最新題目、標準答案與雲端紀錄。</p>
+        </div>
+        <button type="button" id="btn-close-sync-modal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100" aria-label="關閉">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Sync Modal Tabs -->
+      <div class="px-5 pt-3 border-b border-slate-200 flex items-center gap-2 bg-slate-50/70">
+        <button type="button" id="tab-sync-config" class="px-3.5 py-2 text-xs font-bold border-b-2 border-[#0f4c81] text-[#0f4c81]">
+          1. 連線設定與雙向同步
+        </button>
+        <button type="button" id="tab-sync-script" class="px-3.5 py-2 text-xs font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800">
+          2. Apps Script 程式碼（Code.gs）
+        </button>
+      </div>
+
+      <!-- Tab 1: Config & Sync Controls -->
+      <div id="panel-sync-config" class="p-5 overflow-y-auto space-y-4 flex-1">
+        <div>
+          <label for="apps-script-url-input" class="block text-xs font-bold text-slate-700 mb-1">
+            Apps Script 網頁應用程式網址（Web App URL）
+          </label>
+          <input
+            type="url"
+            id="apps-script-url-input"
+            placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+            class="w-full px-3 py-2 text-xs sm:text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0f4c81]/30 focus:border-[#0f4c81]"
+          />
+          <p class="text-[11px] text-slate-500 mt-1">
+            請先切換至「2. Apps Script 程式碼」分頁，複製程式碼貼入 Google 試算表部署為網頁應用程式後，將產生的 <code class="bg-slate-100 px-1 rounded">/exec</code> 網址貼在此處。
+          </p>
+        </div>
+
+        <label class="flex items-center gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+          <input type="checkbox" id="chk-auto-push" class="w-4 h-4 accent-[#0f4c81] rounded" checked />
+          <div class="text-xs">
+            <div class="font-semibold text-slate-800">交卷時自動寫入試算表「表單回覆」分頁</div>
+            <div class="text-slate-500">依序寫入 A:Z 欄位（時間戳記、分數、職類別、測試者姓名、第 1–11 題比對與單選題）。</div>
+          </div>
+        </label>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button type="button" id="btn-sync-pull" class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#0f4c81] hover:bg-[#0b3a63] text-white text-xs sm:text-sm font-semibold transition">
+            <i data-lucide="cloud-download" class="w-4 h-4"></i> 測試連線並從試算表拉取最新資料
+          </button>
+          <button type="button" id="btn-sync-push-key" class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#0f4c81] text-[#0f4c81] hover:bg-sky-50 text-xs sm:text-sm font-semibold transition">
+            <i data-lucide="cloud-upload" class="w-4 h-4"></i> 推送標準答案至試算表
+          </button>
+        </div>
+
+        <!-- Status Box -->
+        <div id="sync-log-box" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1">
+          <div class="font-bold text-slate-700">連線狀態</div>
+          <p id="sync-log-text">尚未測試連線。填入 Web App URL 後點擊上方按鈕即可啟用雙向連動。</p>
+        </div>
+      </div>
+
+      <!-- Tab 2: Embedded Apps Script Code -->
+      <div id="panel-sync-script" class="hidden p-5 overflow-y-auto space-y-3.5 flex-1">
+        <div class="p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-950 space-y-1.5">
+          <div class="font-bold text-[#0f4c81]">4 步驟完成 Google 試算表雙向連動部署</div>
+          <ol class="list-decimal list-inside space-y-1 leading-relaxed">
+            <li>開啟你的 Google 試算表「<strong>115年細胞學會能力試驗題目</strong>」，點選上方選單 <strong>擴充功能 → Apps Script</strong>。</li>
+            <li>清除編輯器原有內容，點擊下方「複製程式碼」貼入並按 <strong>儲存</strong>。</li>
+            <li>點選右上角 <strong>部署 → 新增部署作業</strong>，類型選「<strong>網頁應用程式</strong>」，執行身分選「<strong>我</strong>」，誰可以存取選「<strong>所有人</strong>」，點選部署並完成授權。</li>
+            <li>複製產生的 <code class="bg-white px-1 rounded">https://script.google.com/macros/s/.../exec</code> 網址，貼回本視窗的「1. 連線設定」即可雙向同步！</li>
+          </ol>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-700">Code.gs（已自動對應試算表分頁：表單回覆、題目總覽、單選題選項明細、測驗說明、標準答案）</span>
+          <button type="button" id="btn-copy-gas-code" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0f4c81] hover:bg-[#0b3a63] text-white text-xs font-semibold transition">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i> 複製 Apps Script 程式碼
+          </button>
+        </div>
+
+        <pre id="gas-code-display" class="p-3.5 rounded-xl bg-slate-900 text-slate-100 text-[11px] font-mono overflow-x-auto max-h-72 leading-relaxed select-all"></pre>
+      </div>
+
+      <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 rounded-b-2xl flex items-center justify-between gap-2">
+        <button type="button" id="btn-clear-sync-url" class="px-3 py-1.5 rounded-lg border border-rose-200 bg-white text-xs font-medium text-rose-600 hover:bg-rose-50">
+          清除連線設定
+        </button>
+        <button type="button" id="btn-save-sync-config" class="px-4 py-2 rounded-lg bg-[#0f4c81] hover:bg-[#0b3a63] text-white text-xs sm:text-sm font-semibold">
+          儲存設定
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Answer Key Modal -->
+  <div id="modal-key" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[88vh] flex flex-col shadow-xl fade-in">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="key-round" class="w-4 h-4 text-[#0f4c81]"></i> 標準答案設定（自動評分用）
+          </h3>
+          <p class="text-xs text-slate-500 mt-0.5">學會公布解答後可在此輸入、匯入 JSON 或直接與試算表「標準答案」分頁雙向同步。</p>
+        </div>
+        <button type="button" id="btn-close-key-modal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100" aria-label="關閉">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="key-modal-body" class="p-5 overflow-y-auto space-y-3 flex-1"></div>
+
+      <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 rounded-b-2xl flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i> 匯入 JSON
+            <input type="file" id="input-import-key" accept=".json" class="hidden" />
+          </label>
+          <button type="button" id="btn-export-key" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i> 匯出 JSON
+          </button>
+          <button type="button" id="btn-clear-key" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-200 bg-white text-xs font-medium text-rose-600 hover:bg-rose-50">
+            清空解答
+          </button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-save-and-push-key" class="hidden px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">
+            儲存並同步至試算表
+          </button>
+          <button type="button" id="btn-save-key" class="px-4 py-2 rounded-lg bg-[#0f4c81] hover:bg-[#0b3a63] text-white text-xs sm:text-sm font-semibold">
+            儲存並套用
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- History Modal (Local + Cloud Tabs) -->
+  <div id="modal-history" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-xl fade-in">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="history" class="w-4 h-4 text-[#0f4c81]"></i> 交卷紀錄（本機／雲端試算表）
+          </h3>
+          <p class="text-xs text-slate-500 mt-0.5">可檢視本機暫存紀錄或直接讀取 Google 試算表「表單回覆」分頁之雲端作答紀錄。</p>
+        </div>
+        <button type="button" id="btn-close-history-modal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100" aria-label="關閉">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="px-5 pt-2.5 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
+        <div class="flex items-center gap-2">
+          <button type="button" id="tab-history-local" class="px-3 py-2 text-xs font-bold border-b-2 border-[#0f4c81] text-[#0f4c81]">
+            本機紀錄
+          </button>
+          <button type="button" id="tab-history-cloud" class="px-3 py-2 text-xs font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800">
+            雲端試算表紀錄 (表單回覆)
+          </button>
+        </div>
+        <button type="button" id="btn-refresh-cloud-history" class="hidden text-xs font-semibold text-[#0f4c81] hover:underline flex items-center gap-1 pb-1">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> 重新載入
+        </button>
+      </div>
+
+      <div id="history-modal-body" class="p-5 overflow-y-auto space-y-2.5 flex-1"></div>
+
+      <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 rounded-b-2xl flex items-center justify-between gap-2">
+        <button type="button" id="btn-clear-history" class="px-3 py-1.5 rounded-lg border border-rose-200 bg-white text-xs font-medium text-rose-600 hover:bg-rose-50">
+          清除本機紀錄
+        </button>
+        <button type="button" id="btn-export-all-history" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0f4c81] hover:bg-[#0b3a63] text-white text-xs font-semibold">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i> 匯出本機紀錄 CSV
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2 no-print">
+    <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+    <span id="toast-msg"></span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. Default Grounded Dataset (115年台灣臨床細胞學會細胞病理能力試驗測驗)
+    // =========================================================================
+    const DEFAULT_QUESTIONS = [
+      {
+        id: 1,
+        specimenType: "Liver FNA",
+        specimenId: "Q19030292 / Q19031293",
+        sex: "F",
+        age: 59,
+        stain: "Pap, Liu",
+        history: "History of cecum adenocarcinoma",
+        labOptions: ["陽性", "陰性"],
+        singleOptions: [
+          { code: "1144", label: "Normal/non-neoplastic liver", category: "neg" },
+          { code: "1195", label: "Inflammation, non-specific", category: "neg" },
+          { code: "1236", label: "Cysts", category: "neg" },
+          { code: "4148", label: "Hepatocellular cell carcinoma", category: "pos" },
+          { code: "4149", label: "Hepatoblastoma", category: "pos" },
+          { code: "4170", label: "Metastatic carcinoma, NOS", category: "pos" },
+          { code: "4290", label: "Malignant lymphoma", category: "pos" }
+        ]
+      },
+      {
+        id: 2,
+        specimenType: "CSF",
+        specimenId: "Q19032296",
+        sex: "F",
+        age: 60,
+        stain: "Liu",
+        history: "History of right breast lobular carcinoma",
+        labOptions: ["陽性", "陰性"],
+        singleOptions: [
+          { code: "1730", label: "Granulomatous lymphadenitis", category: "neg" },
+          { code: "1740", label: "Reactive node", category: "neg" },
+          { code: "1750", label: "Abcess", category: "neg" },
+          { code: "4170", label: "Metastatic carcinoma, NOS", category: "pos" },
+          { code: "4187", label: "Metastatic melanoma", category: "pos" },
+          { code: "4198", label: "Lymphoma / hematopoietic malignancy", category: "pos" },
+          { code: "4310", label: "CNS primary tumor", category: "pos" }
+        ]
+      },
+      {
+        id: 3,
+        specimenType: "Pancreas",
+        specimenId: "Q19033303",
+        sex: "M",
+        age: 66,
+        stain: "Pap",
+        history: "Obstructive jaundice and pancreas tumor",
+        labOptions: ["陽性", "陰性"],
+        singleOptions: [
+          { code: "1108", label: "Normal/Reactive", category: "neg" },
+          { code: "1236", label: "Cysts", category: "neg" },
+          { code: "1239", label: "Pancreatitis", category: "neg" },
+          { code: "4103", label: "Adenocarcinoma", category: "pos" },
+          { code: "4230", label: "islet cell tumors", category: "pos" },
+          { code: "4289", label: "Mucinous tumors", category: "pos" }
+        ]
+      },
+      {
+        id: 4,
+        specimenType: "Instrumented urine",
+        specimenId: "Q19034326",
+        sex: "M",
+        age: 65,
+        stain: "Pap",
+        history: "Painless gross hematuria since morning",
+        labOptions: ["陽性", "陰性"],
+        singleOptions: [
+          { code: "1108", label: "Normal/Reactive", category: "neg" },
+          { code: "1109", label: "Infection, Cytomegalovirus", category: "neg" },
+          { code: "1113", label: "Infection, Parasitic", category: "neg" },
+          { code: "1116", label: "Infection, Polyomavirus", category: "neg" },
+          { code: "4115", label: "Squamous cell carcinoma", category: "pos" },
+          { code: "4286", label: "Renal cell carcinoma", category: "pos" },
+          { code: "4288", label: "High-grade urothelial carcinoma", category: "pos" }
+        ]
+      },
+      {
+        id: 5,
+        specimenType: "Bronchial brushing",
+        specimenId: "Q19035337",
+        sex: "M",
+        age: 68,
+        stain: "SurePath",
+        history: "咳嗽有痰三個月瘦六公斤，胸部X光顯示右下肺有肺部浸潤，兩周後胸部X光病變消散有限，經支氣管鏡檢查發現右下肺葉開口處有腫瘤，由支氣管鏡刷拭取得檢體。",
+        labOptions: ["陽性", "陰性"],
+        singleOptions: [
+          { code: "1108", label: "Normal/Reactive", category: "neg" },
+          { code: "1110", label: "Infection, Herpes", category: "neg" },
+          { code: "4103", label: "Adenocarcinoma", category: "pos" },
+          { code: "4115", label: "Squamous cell carcinoma", category: "pos" },
+          { code: "4116", label: "Adenocarcinoma including bronchoalveolar", category: "pos" },
+          { code: "4117", label: "Small cell carcinoma", category: "pos" }
+        ]
+      },
+      {
+        id: 6,
+        specimenType: "Thyroid",
+        specimenId: "Q19036343",
+        sex: "F",
+        age: 43,
+        stain: "SurePath",
+        history: "neck mass about 1 cm.",
+        labOptions: ["陽性", "陰性"],
+        singleOptions: [
+          { code: "1195", label: "Inflammation, non-specific", category: "neg" },
+          { code: "1230", label: "Consistent with lymphocytic (Hashimoto) thyroiditis", category: "neg" },
+          { code: "1235", label: "Consistent with granulomatous (subacute) thyroiditis", category: "neg" },
+          { code: "4164", label: "Medullary carcinoma", category: "pos" },
+          { code: "4170", label: "Metastatic carcinoma, NOS", category: "pos" },
+          { code: "4233", label: "Papillary thyroid carcinoma", category: "pos" },
+          { code: "4234", label: "Undifferentiated (anaplastic) carcinoma", category: "pos" }
+        ]
+      },
+      {
+        id: 7,
+        specimenType: "Pleural effusion",
+        specimenId: "Q19037379",
+        sex: "F",
+        age: 76,
+        stain: "Pap",
+        history: "未明示側性支氣管或肺惡性腫瘤",
+        labOptions: ["陽性", "陰性"],
+        singleOptions: [
+          { code: "1142", label: "Storage disease", category: "neg" },
+          { code: "1194", label: "Normal / Reactive mesothelial cells", category: "neg" },
+          { code: "1195", label: "Inflammation, non-specific", category: "neg" },
+          { code: "1196", label: "Lymphocytic effusion", category: "neg" },
+          { code: "4142", label: "Mesothelioma", category: "pos" },
+          { code: "4182", label: "Adenocarcinoma, metastatic", category: "pos" },
+          { code: "4183", label: "Squamous cell carcinoma, metastatic", category: "pos" },
+          { code: "4185", label: "Small cell carcinoma, metastatic", category: "pos" },
+          { code: "4198", label: "Lymphoma / hematopoietic malignancy", category: "pos" }
+        ]
+      },
+      {
+        id: 8,
+        specimenType: "LN aspiration",
+        specimenId: "Q19038421 / Q19039422",
+        sex: "F",
+        age: 60,
+        stain: "Pap, Liu",
+        history: "Cervix mass, R/O malignancy",
+        labOptions: ["陽性", "陰性"],
+        singleOptions: [
+          { code: "1172", label: "Negative/Reactive/Hyperplastic lymph nodes", category: "neg" },
+          { code: "1173", label: "Specific infections/Granulomatous", category: "neg" },
+          { code: "4166", label: "Lymphoma", category: "pos" },
+          { code: "4170", label: "Metastatic carcinoma, NOS", category: "pos" },
+          { code: "4182", label: "Adenocarcinoma, metastatic", category: "pos" },
+          { code: "4183", label: "Squamous cell carcinoma, metastatic", category: "pos" }
+        ]
+      },
+      {
+        id: 9,
+        specimenType: "Lymph node FNA",
+        specimenId: "Q19310550",
+        sex: "F",
+        age: 62,
+        stain: "Surepath",
+        history: "Colon cancer post treatment",
+        labOptions: ["陽性", "陰性"],
+        singleOptions: [
+          { code: "1172", label: "Negative/Reactive/Hyperplastic lymph nodes", category: "neg" },
+          { code: "1173", label: "Specific infections/Granulomatous", category: "neg" },
+          { code: "1195", label: "Inflammation, non-specific", category: "neg" },
+          { code: "4166", label: "Lymphoma", category: "pos" },
+          { code: "4170", label: "Metastatic carcinoma, NOS", category: "pos" },
+          { code: "4182", label: "Adenocarcinoma, metastatic", category: "pos" },
+          { code: "4183", label: "Squamous cell carcinoma, metastatic", category: "pos" },
+          { code: "4185", label: "Small cell carcinoma, metastatic", category: "pos" },
+          { code: "4187", label: "Metastatic melanoma", category: "pos" }
+        ]
+      },
+      {
+        id: 10,
+        specimenType: "Cervix",
+        specimenId: "Q19311479",
+        sex: "F",
+        age: 50,
+        stain: "PAP",
+        history: "Routine PAP smear",
+        labOptions: ["陰性", "陽性（須做進一步追蹤）"],
+        isGyn: true,
+        singleOptions: [
+          { code: "G101", label: "Negative for intraepithelial lesion or malignancy", category: "neg" },
+          { code: "G111", label: "Fungal organisms consistent with Candida species", category: "neg" },
+          { code: "G113", label: "Trichomonas vaginalis", category: "neg" },
+          { code: "G115", label: "Cellular changes consistent with Herpes simplex", category: "neg" },
+          { code: "G127", label: "Follicular cervicitis", category: "neg" },
+          { code: "G128", label: "Actinomysis", category: "neg" },
+          { code: "G129", label: "Bacterial vaginosis", category: "neg" },
+          { code: "G201", label: "Low grade squamous intraepithelial lesion (LSIL)", category: "pos" },
+          { code: "G211", label: "High grade squamous intraepithelial lesion (HSIL)", category: "pos" },
+          { code: "G220", label: "Adenocarcinoma in situ", category: "pos" },
+          { code: "G221", label: "Squamous cell carcinoma", category: "pos" },
+          { code: "G225", label: "Adenocarcinoma, NOS", category: "pos" },
+          { code: "G226", label: "Carcinoma and/or Carcinoma, NOS", category: "pos" },
+          { code: "G227", label: "Non-epithelial malignant neoplasm", category: "pos" }
+        ]
+      },
+      {
+        id: 11,
+        specimenType: "GYN",
+        specimenId: "Q19312516",
+        sex: "F",
+        age: 33,
+        stain: "CellPrep",
+        history: "Routine check",
+        labOptions: ["陰性", "陽性（須做進一步追蹤）"],
+        isGyn: true,
+        singleOptions: [
+          { code: "G101", label: "Negative for intraepithelial lesion or malignancy", category: "neg" },
+          { code: "G111", label: "Fungal organisms consistent with Candida species", category: "neg" },
+          { code: "G113", label: "Trichomonas vaginalis", category: "neg" },
+          { code: "G115", label: "Cellular changes consistent with Herpes simplex", category: "neg" },
+          { code: "G127", label: "Follicular cervicitis", category: "neg" },
+          { code: "G128", label: "Actinomysis", category: "neg" },
+          { code: "G129", label: "Bacterial vaginosis", category: "neg" },
+          { code: "G201", label: "Low grade squamous intraepithelial lesion (LSIL)", category: "pos" },
+          { code: "G211", label: "High grade squamous intraepithelial lesion (HSIL)", category: "pos" },
+          { code: "G220", label: "Adenocarcinoma in situ", category: "pos" },
+          { code: "G221", label: "Squamous cell carcinoma", category: "pos" },
+          { code: "G225", label: "Adenocarcinoma, NOS", category: "pos" },
+          { code: "G226", label: "Carcinoma and/or Carcinoma, NOS", category: "pos" },
+          { code: "G227", label: "Non-epithelial malignant neoplasm", category: "pos" }
+        ]
+      }
+    ];
+
+    let QUESTIONS = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+
+    // =========================================================================
+    // 2. Embedded Google Apps Script Source (Two-Way Sync for Spreadsheet)
+    // =========================================================================
+    const APPS_SCRIPT_CODE = `/**
+ * 115年台灣臨床細胞學會細胞病理能力試驗測驗 — Google Apps Script 雙向連動後端（程式碼.gs）
+ *
+ * 使用方式：
+ * 1. 開啟試算表「115年細胞學會能力試驗題目」→ 擴充功能 → Apps Script
+ * 2. 將本檔內容貼入「程式碼.gs」
+ * 3. 新增 HTML 檔案命名為「index」（產生 index.html），貼入 index.html 內容
+ * 4. 點選「部署」→「新增部署作業」→ 類型「網頁應用程式」→ 執行身分「我」→ 誰可以存取「所有人」→ 部署
+ *
+ * 對應分頁：
+ *   - 表單回覆（A:Z：時間戳記、分數、職類別、測試者姓名、第 1~11 題比對實驗室與單選題）
+ *   - 題目總覽
+ *   - 單選題選項明細
+ *   - 測驗說明
+ *   - 標準答案（首次儲存標準答案時自動建立）
+ */
+
+const SPREADSHEET_ID = '1ToVpuzb8L0Alsqgoc2jXv1VvcsZ8AxXrPsdab7zWgGY';
+const SHEET_RESPONSES = '表單回覆';
+const SHEET_QUESTIONS = '題目總覽';
+const SHEET_OPTIONS = '單選題選項明細';
+const SHEET_GUIDE = '測驗說明';
+const SHEET_ANSWER_KEY = '標準答案';
+
+/**
+ * 網頁入口：直接開啟網頁應用程式時回傳 index.html；若帶 ?api=1 則回傳 JSON 供外部網頁呼叫
+ */
+function doGet(e) {
+  if (e && e.parameter && e.parameter.api === '1') {
+    return jsonOutput_(apiGetAllData());
+  }
+  return HtmlService.createHtmlOutputFromFile('index')
+    .setTitle('115年台灣臨床細胞學會細胞病理能力試驗測驗')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1.0');
+}
+
+/**
+ * 外部 POST 入口（相容外部 HTML / Canvas 呼叫）
+ */
+function doPost(e) {
+  try {
+    const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
+    const payload = JSON.parse(raw);
+
+    if (payload.action === 'submit') {
+      return jsonOutput_(apiSubmitResponse(payload));
+    }
+    if (payload.action === 'save_answer_key') {
+      return jsonOutput_(apiSaveAnswerKey(payload.items || []));
+    }
+    return jsonOutput_({ status: 'error', message: '不支援的 action：' + payload.action });
+  } catch (err) {
+    return jsonOutput_({ status: 'error', message: String(err) });
+  }
+}
+
+/**
+ * 供 index.html 透過 google.script.run 直接呼叫：拉取所有題目、說明、標準答案與表單回覆
+ */
+function apiGetAllData() {
+  try {
+    const ss = getSpreadsheet_();
+    const questions = readQuestions_(ss);
+    const guidelines = readGuidelines_(ss);
+    const answerKey = readAnswerKey_(ss);
+    const responses = readResponses_(ss, questions);
+
+    return {
+      status: 'ok',
+      spreadsheetName: ss.getName(),
+      syncedAt: Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy/MM/dd HH:mm:ss'),
+      questions: questions,
+      guidelines: guidelines,
+      answerKey: answerKey,
+      responses: responses
+    };
+  } catch (err) {
+    return { status: 'error', message: String(err) };
+  }
+}
+
+/**
+ * 供 index.html 透過 google.script.run 直接呼叫：寫入一筆測驗作答到「表單回覆」分頁 (A:Z)
+ */
+function apiSubmitResponse(payload) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
+    const ss = getSpreadsheet_();
+    const sheet = ss.getSheetByName(SHEET_RESPONSES);
+    if (!sheet) throw new Error('找不到分頁：' + SHEET_RESPONSES);
+
+    const nowStr = (payload && payload.timestamp)
+      ? payload.timestamp
+      : Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy/MM/dd HH:mm:ss');
+    const row = (payload && Array.isArray(payload.row)) ? payload.row.slice() : [];
+    if (row.length < 4) throw new Error('送出資料欄位不完整');
+    row[0] = nowStr;
+
+    sheet.appendRow(row);
+    return {
+      status: 'ok',
+      action: 'submit',
+      timestamp: nowStr,
+      rowNumber: sheet.getLastRow()
+    };
+  } catch (err) {
+    return { status: 'error', message: String(err) };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * 供 index.html 透過 google.script.run 直接呼叫：儲存／更新「標準答案」分頁
+ */
+function apiSaveAnswerKey(items) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
+    const ss = getSpreadsheet_();
+    let keySheet = ss.getSheetByName(SHEET_ANSWER_KEY);
+    if (!keySheet) {
+      keySheet = ss.insertSheet(SHEET_ANSWER_KEY);
+    }
+    keySheet.clearContents();
+
+    const rows = [['序號', '檢體編號', '比對實驗室標準答案', '單選題參考解答']];
+    const list = Array.isArray(items) ? items : [];
+    list.forEach(function(item) {
+      rows.push([
+        item.id,
+        item.specimenId || '',
+        item.labResult || '',
+        item.singleChoice || ''
+      ]);
+    });
+
+    keySheet.getRange(1, 1, rows.length, 4).setValues(rows);
+    return {
+      status: 'ok',
+      action: 'save_answer_key',
+      count: list.length
+    };
+  } catch (err) {
+    return { status: 'error', message: String(err) };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// =========================================================================
+// 內部輔助函式
+// =========================================================================
+
+function getSpreadsheet_() {
+  try {
+    return SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.openById(SPREADSHEET_ID);
+  } catch (e) {
+    return SpreadsheetApp.openById(SPREADSHEET_ID);
+  }
+}
+
+function jsonOutput_(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function readQuestions_(ss) {
+  const qSheet = ss.getSheetByName(SHEET_QUESTIONS);
+  const oSheet = ss.getSheetByName(SHEET_OPTIONS);
+  if (!qSheet) return [];
+
+  const qValues = qSheet.getDataRange().getValues();
+  const optMap = {};
+
+  if (oSheet) {
+    const oValues = oSheet.getDataRange().getValues();
+    for (let i = 1; i < oValues.length; i++) {
+      const qid = Number(oValues[i][0]);
+      if (!qid) continue;
+      const labCat = String(oValues[i][3] || '').trim();
+      const code = String(oValues[i][4] || '').trim();
+      const label = String(oValues[i][5] || '').trim();
+      if (!code) continue;
+      if (!optMap[qid]) optMap[qid] = [];
+      const isPos = labCat === '陽性（須做進一步追蹤）' || /^4|^G2/i.test(code);
+      optMap[qid].push({ code: code, label: label, category: isPos ? 'pos' : 'neg' });
+    }
+  }
+
+  const list = [];
+  for (let i = 1; i < qValues.length; i++) {
+    const id = Number(qValues[i][0]);
+    if (!id) continue;
+    const labRaw = String(qValues[i][7] || '陽性 / 陰性');
+    const labOptions = labRaw.split('/').map(function(s) { return s.trim(); }).filter(Boolean);
+    const isGyn = labOptions.some(function(s) { return s.indexOf('追蹤') >= 0; });
+    list.push({
+      id: id,
+      specimenId: String(qValues[i][1] || '').trim(),
+      sex: String(qValues[i][2] || '').trim(),
+      age: qValues[i][3],
+      stain: String(qValues[i][4] || '').trim(),
+      specimenType: String(qValues[i][5] || '').trim(),
+      history: String(qValues[i][6] || '').trim(),
+      labOptions: labOptions.length ? labOptions : ['陽性', '陰性'],
+      isGyn: isGyn,
+      singleOptions: optMap[id] || []
+    });
+  }
+  return list;
+}
+
+function readGuidelines_(ss) {
+  const sheet = ss.getSheetByName(SHEET_GUIDE);
+  if (!sheet) return {};
+  const values = sheet.getDataRange().getValues();
+  const map = {};
+  for (let i = 1; i < values.length; i++) {
+    const k = String(values[i][0] || '').trim();
+    const v = String(values[i][1] || '').trim();
+    if (k && !(k in map)) map[k] = v;
+  }
+  return map;
+}
+
+function readAnswerKey_(ss) {
+  const sheet = ss.getSheetByName(SHEET_ANSWER_KEY);
+  if (!sheet) return {};
+  const values = sheet.getDataRange().getValues();
+  const map = {};
+  for (let i = 1; i < values.length; i++) {
+    const id = Number(values[i][0]);
+    if (!id) continue;
+    map[id] = {
+      labResult: String(values[i][2] || '').trim(),
+      singleChoice: String(values[i][3] || '').trim()
+    };
+  }
+  return map;
+}
+
+function readResponses_(ss, questions) {
+  const sheet = ss.getSheetByName(SHEET_RESPONSES);
+  if (!sheet) return [];
+  const values = sheet.getDataRange().getValues();
+  if (values.length <= 1) return [];
+
+  const list = [];
+  for (let i = values.length - 1; i >= 1; i--) {
+    const row = values[i];
+    if (!row[0] && !row[3]) continue;
+    const ts = row[0] instanceof Date
+      ? Utilities.formatDate(row[0], 'Asia/Taipei', 'yyyy/MM/dd HH:mm:ss')
+      : String(row[0] || '');
+    const answers = {};
+    questions.forEach(function(q, idx) {
+      const labCol = 4 + idx * 2;
+      const singleCol = 5 + idx * 2;
+      const rawSingle = String(row[singleCol] || '').trim();
+      const singleCode = rawSingle ? rawSingle.split(/\\s+/)[0] : null;
+      answers[q.id] = {
+        labResult: String(row[labCol] || '').trim() || null,
+        singleChoice: singleCode,
+        note: '',
+        flagged: false
+      };
+    });
+    list.push({
+      rowNumber: i + 1,
+      timestamp: ts,
+      score: String(row[1] || ''),
+      role: String(row[2] || ''),
+      examinee: String(row[3] || ''),
+      answers: answers,
+      synced: true
+    });
+  }
+  return list;
+}
+`;
+
+    const STORAGE_KEYS = {
+      DRAFT: "cytology_pt_115_draft_v2",
+      KEY: "cytology_pt_115_answer_key_v1",
+      HISTORY: "cytology_pt_115_history_v2",
+      SYNC: "cytology_pt_115_sync_config_v1"
+    };
+
+    // =========================================================================
+    // 3. State Management
+    // =========================================================================
+    function createEmptyAnswers() {
+      const map = {};
+      QUESTIONS.forEach(q => {
+        map[q.id] = { labResult: null, singleChoice: null, note: "", flagged: false };
+      });
+      return map;
+    }
+
+    function createEmptyAnswerKey() {
+      const map = {};
+      QUESTIONS.forEach(q => {
+        map[q.id] = { labResult: "", singleChoice: "" };
+      });
+      return map;
+    }
+
+    const state = {
+      role: "",
+      examinee: "",
+      mode: "single",
+      currentIndex: 0,
+      filter: "all",
+      answers: createEmptyAnswers(),
+      answerKey: createEmptyAnswerKey(),
+      history: [],
+      cloudHistory: [],
+      historyTab: "local",
+      submitted: false,
+      viewAnalytics: false,
+      analyticsSource: "cloud",
+      analyticsRoleFilter: "all",
+      analyticsChartInstance: null,
+      lastSubmittedAt: null,
+      lastSubmittedSynced: false,
+      timerSeconds: 0,
+      timerRunning: true,
+      timerInterval: null,
+      confirmAction: null,
+      syncConfig: {
+        url: "https://script.google.com/macros/s/AKfycbzQHpl-hKk-9km3ZQuPLuuG4wQUYYe3sr4R5I0_z93xC75lCrHBAtZcurVMF8LwXFEB/exec",
+        autoPush: true,
+        lastSyncedAt: ""
+      }
+    };
+
+    function safeGetStorage(key) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function safeSetStorage(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch (e) {
+        // Ignore storage restrictions
+      }
+    }
+
+    function loadSavedState() {
+      const draft = safeGetStorage(STORAGE_KEYS.DRAFT);
+      if (draft) {
+        if (typeof draft.role === "string") state.role = draft.role;
+        if (typeof draft.examinee === "string") state.examinee = draft.examinee;
+        if (draft.answers) {
+          QUESTIONS.forEach(q => {
+            if (draft.answers[q.id]) {
+              state.answers[q.id] = {
+                labResult: draft.answers[q.id].labResult || null,
+                singleChoice: draft.answers[q.id].singleChoice || null,
+                note: draft.answers[q.id].note || "",
+                flagged: Boolean(draft.answers[q.id].flagged)
+              };
+            }
+          });
+        }
+      }
+      const savedKey = safeGetStorage(STORAGE_KEYS.KEY);
+      if (savedKey) {
+        QUESTIONS.forEach(q => {
+          if (savedKey[q.id]) {
+            state.answerKey[q.id] = {
+              labResult: savedKey[q.id].labResult || "",
+              singleChoice: savedKey[q.id].singleChoice || ""
+            };
+          }
+        });
+      }
+      const savedHistory = safeGetStorage(STORAGE_KEYS.HISTORY);
+      if (Array.isArray(savedHistory)) {
+        state.history = savedHistory;
+      }
+      const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbzQHpl-hKk-9km3ZQuPLuuG4wQUYYe3sr4R5I0_z93xC75lCrHBAtZcurVMF8LwXFEB/exec";
+      const savedSync = safeGetStorage(STORAGE_KEYS.SYNC);
+      if (savedSync) {
+        state.syncConfig = {
+          url: (typeof savedSync.url === "string" && savedSync.url.trim()) ? savedSync.url.trim() : DEFAULT_GAS_URL,
+          autoPush: savedSync.autoPush !== false,
+          lastSyncedAt: typeof savedSync.lastSyncedAt === "string" ? savedSync.lastSyncedAt : ""
+        };
+      } else {
+        state.syncConfig.url = DEFAULT_GAS_URL;
+      }
+    }
+
+    function saveDraft() {
+      safeSetStorage(STORAGE_KEYS.DRAFT, {
+        role: state.role,
+        examinee: state.examinee,
+        answers: state.answers
+      });
+    }
+
+    function saveSyncConfig() {
+      safeSetStorage(STORAGE_KEYS.SYNC, state.syncConfig);
+      updateSyncIndicators();
+    }
+
+    // =========================================================================
+    // 4. Helper Utilities
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function formatSingleChoiceText(q, code) {
+      if (!code) return "";
+      const opt = q.singleOptions.find(o => o.code === code);
+      return opt ? `${opt.code} ${opt.label}` : code;
+    }
+
+    function formatTime(totalSec) {
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    }
+
+    function formatTimestamp(dateObj) {
+      const d = dateObj || new Date();
+      const pad = n => String(n).padStart(2, "0");
+      return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    function checkConsistency(q, ans) {
+      if (!ans.labResult || !ans.singleChoice) return null;
+      const opt = q.singleOptions.find(o => o.code === ans.singleChoice);
+      if (!opt) return null;
+      const isLabPos = ans.labResult.startsWith("陽性");
+      const isOptPos = opt.category === "pos";
+      if (isLabPos && !isOptPos) {
+        return "提示：比對實驗室判讀為「陽性」，但單選題代碼屬於良性／陰性類別，請確認是否一致。";
+      }
+      if (!isLabPos && isOptPos) {
+        return "提示：比對實驗室判讀為「陰性」，但單選題代碼屬於惡性／陽性類別，請確認是否一致。";
+      }
+      return null;
+    }
+
+    function getKeyCount() {
+      return QUESTIONS.filter(q => state.answerKey[q.id] && Boolean(state.answerKey[q.id].labResult)).length;
+    }
+
+    function computeScore(answersObj) {
+      let keyTotal = 0;
+      let labCorrect = 0;
+      let singleKeyTotal = 0;
+      let singleCorrect = 0;
+
+      QUESTIONS.forEach(q => {
+        const key = state.answerKey[q.id];
+        const ans = answersObj[q.id] || {};
+        if (key && key.labResult) {
+          keyTotal++;
+          if (ans.labResult === key.labResult) labCorrect++;
+        }
+        if (key && key.singleChoice) {
+          singleKeyTotal++;
+          if (ans.singleChoice === key.singleChoice) singleCorrect++;
+        }
+      });
+
+      return { keyTotal, labCorrect, singleKeyTotal, singleCorrect };
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      const msgEl = document.getElementById("toast-msg");
+      msgEl.textContent = message;
+      toast.classList.remove("hidden");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add("hidden");
+      }, 3200);
+    }
+
+    function copyTextToClipboard(text, successMsg) {
+      const msg = successMsg || "已複製到剪貼簿！";
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast(msg);
+        }).catch(() => fallbackCopy(text, msg));
+      } else {
+        fallbackCopy(text, msg);
+      }
+    }
+
+    function fallbackCopy(text, msg) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast(msg);
+      } catch (e) {
+        showToast("複製失敗，請手動選取複製。");
+      }
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // 5. CSV / TSV Builders (Compatible with Sheet "表單回覆" A1:Z1)
+    // =========================================================================
+    function getSheetHeaders() {
+      const headers = ["時間戳記", "分數", "職類別", "測試者姓名"];
+      QUESTIONS.forEach(q => {
+        headers.push(`【第 ${q.id} 題－比對實驗室判讀結果】${q.specimenId}`);
+        headers.push(`【第 ${q.id} 題－單選題判讀結果】${q.specimenId}（僅供教育性參考）`);
+      });
+      return headers;
+    }
+
+    function buildRowArray(record) {
+      const scoreInfo = computeScore(record.answers);
+      const scoreText = scoreInfo.keyTotal > 0 ? `${scoreInfo.labCorrect} / ${scoreInfo.keyTotal}` : (record.score || "");
+      const row = [
+        record.timestamp,
+        scoreText,
+        record.role || "未填寫",
+        record.examinee || "未填寫"
+      ];
+      QUESTIONS.forEach(q => {
+        const a = record.answers[q.id] || {};
+        row.push(a.labResult || "");
+        row.push(formatSingleChoiceText(q, a.singleChoice));
+      });
+      return row;
+    }
+
+    function escapeCsvCell(val) {
+      const s = String(val == null ? "" : val);
+      if (/[",\n\r]/.test(s)) {
+        return `"${s.replace(/"/g, '""')}"`;
+      }
+      return s;
+    }
+
+    function downloadCsv(records, filename) {
+      const headers = getSheetHeaders();
+      const lines = [headers.map(escapeCsvCell).join(",")];
+      records.forEach(rec => {
+        lines.push(buildRowArray(rec).map(escapeCsvCell).join(","));
+      });
+      const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`已匯出 ${filename}`);
+    }
+
+    // =========================================================================
+    // 6. Two-Way Google Apps Script Sync Engine
+    // =========================================================================
+    function isGasRuntime() {
+      return typeof google !== "undefined" && google && google.script && google.script.run;
+    }
+
+    function callGasServer(fnName, arg) {
+      return new Promise((resolve, reject) => {
+        const runner = google.script.run
+          .withSuccessHandler(res => resolve(res))
+          .withFailureHandler(err => reject(new Error(err && err.message ? err.message : String(err))));
+        if (typeof arg === "undefined") {
+          runner[fnName]();
+        } else {
+          runner[fnName](arg);
+        }
+      });
+    }
+
+    function isValidGasUrl(url) {
+      if (isGasRuntime()) return true;
+      return typeof url === "string" && /^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/i.test(url.trim());
+    }
+
+    function updateSyncIndicators() {
+      const connected = isValidGasUrl(state.syncConfig.url);
+      const dot = document.getElementById("sync-status-dot");
+      const badge = document.getElementById("sync-inline-badge");
+      const quickPullBtn = document.getElementById("btn-quick-pull");
+      const savePushKeyBtn = document.getElementById("btn-save-and-push-key");
+
+      if (connected) {
+        dot.className = "w-2 h-2 rounded-full bg-emerald-400 shrink-0";
+        const modeTag = isGasRuntime() ? "Apps Script 原生連線" : "已連線 Google 試算表「表單回覆」";
+        const syncNote = state.syncConfig.lastSyncedAt ? `（最後同步：${escapeHtml(state.syncConfig.lastSyncedAt)}）` : "";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span class="text-emerald-800">${modeTag}${syncNote}</span>`;
+        quickPullBtn.classList.remove("hidden");
+        savePushKeyBtn.classList.remove("hidden");
+      } else {
+        dot.className = "w-2 h-2 rounded-full bg-slate-300 shrink-0";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-slate-400"></span>尚未設定 Apps Script 雲端連動（目前僅本機儲存）`;
+        quickPullBtn.classList.add("hidden");
+        savePushKeyBtn.classList.add("hidden");
+      }
+    }
+
+    async function pullFromSheets(silent) {
+      const url = state.syncConfig.url.trim();
+      if (!isValidGasUrl(url)) {
+        if (!silent) showToast("請先輸入正確的 Apps Script 網頁應用程式網址（/exec）");
+        return false;
+      }
+      const logEl = document.getElementById("sync-log-text");
+      if (logEl) logEl.textContent = "正在連線 Google 試算表拉取最新資料...";
+
+      try {
+        let data;
+        if (isGasRuntime()) {
+          data = await callGasServer("apiGetAllData");
+        } else {
+          const sep = url.includes("?") ? "&" : "?";
+          const res = await fetch(`${url}${sep}api=1`, { method: "GET", redirect: "follow" });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          data = await res.json();
+        }
+        if (!data || data.status !== "ok") throw new Error((data && data.message) || "試算表回傳錯誤");
+
+        // 1. Update questions if returned
+        if (Array.isArray(data.questions) && data.questions.length > 0) {
+          QUESTIONS = data.questions;
+          QUESTIONS.forEach(q => {
+            if (!state.answers[q.id]) {
+              state.answers[q.id] = { labResult: null, singleChoice: null, note: "", flagged: false };
+            }
+            if (!state.answerKey[q.id]) {
+              state.answerKey[q.id] = { labResult: "", singleChoice: "" };
+            }
+          });
+          if (state.currentIndex >= QUESTIONS.length) state.currentIndex = 0;
+        }
+
+        // 2. Update guidelines if returned
+        if (data.guidelines) {
+          if (data.guidelines["陽性判讀說明"]) {
+            document.getElementById("guide-pos-text").textContent = data.guidelines["陽性判讀說明"];
+          }
+          if (data.guidelines["陰性判讀說明"]) {
+            document.getElementById("guide-neg-text").textContent = data.guidelines["陰性判讀說明"];
+          }
+        }
+
+        // 3. Merge answer key from sheet
+        if (data.answerKey && Object.keys(data.answerKey).length > 0) {
+          QUESTIONS.forEach(q => {
+            if (data.answerKey[q.id]) {
+              state.answerKey[q.id] = {
+                labResult: data.answerKey[q.id].labResult || "",
+                singleChoice: data.answerKey[q.id].singleChoice || ""
+              };
+            }
+          });
+          safeSetStorage(STORAGE_KEYS.KEY, state.answerKey);
+        }
+
+        // 4. Update cloud responses
+        if (Array.isArray(data.responses)) {
+          state.cloudHistory = data.responses;
+        }
+
+        state.syncConfig.lastSyncedAt = data.syncedAt || formatTimestamp();
+        saveSyncConfig();
+        renderQuiz();
+
+        const summary = `連線成功！「${data.spreadsheetName || "試算表"}」已同步 ${QUESTIONS.length} 題題目、${getKeyCount()} 題標準答案與 ${state.cloudHistory.length} 筆雲端作答紀錄。`;
+        if (logEl) logEl.textContent = summary;
+        if (!silent) showToast(summary);
+        return true;
+      } catch (err) {
+        const msg = `同步失敗：${err.message}（請確認 Apps Script 已部署且權限設為「所有人」）`;
+        if (logEl) logEl.textContent = msg;
+        if (!silent) showToast(msg);
+        return false;
+      }
+    }
+
+    async function pushSubmissionToSheets(record) {
+      const url = state.syncConfig.url.trim();
+      if (!isValidGasUrl(url)) {
+        showToast("尚未設定 Apps Script 網址，請先點選右上角「試算表連動」設定。");
+        return false;
+      }
+
+      try {
+        const payload = {
+          action: "submit",
+          timestamp: record.timestamp,
+          row: buildRowArray(record)
+        };
+        let data;
+        if (isGasRuntime()) {
+          data = await callGasServer("apiSubmitResponse", payload);
+        } else {
+          const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify(payload),
+            redirect: "follow"
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          data = await res.json();
+        }
+        if (!data || data.status !== "ok") throw new Error((data && data.message) || "寫入失敗");
+
+        record.synced = true;
+        state.lastSubmittedSynced = true;
+        state.syncConfig.lastSyncedAt = formatTimestamp();
+        safeSetStorage(STORAGE_KEYS.HISTORY, state.history);
+        saveSyncConfig();
+        if (state.submitted) renderResults();
+        showToast(`已成功寫入 Google 試算表「表單回覆」（第 ${data.rowNumber || ""} 列）！`);
+        return true;
+      } catch (err) {
+        showToast(`寫入試算表失敗：${err.message}`);
+        return false;
+      }
+    }
+
+    async function pushAnswerKeyToSheets() {
+      const url = state.syncConfig.url.trim();
+      if (!isValidGasUrl(url)) {
+        showToast("尚未設定 Apps Script 網址，請先填入並儲存。");
+        return false;
+      }
+      const logEl = document.getElementById("sync-log-text");
+      if (logEl) logEl.textContent = "正在推送標準答案至試算表「標準答案」分頁...";
+
+      try {
+        const items = QUESTIONS.map(q => ({
+          id: q.id,
+          specimenId: q.specimenId,
+          labResult: (state.answerKey[q.id] && state.answerKey[q.id].labResult) || "",
+          singleChoice: (state.answerKey[q.id] && state.answerKey[q.id].singleChoice) || ""
+        }));
+        let data;
+        if (isGasRuntime()) {
+          data = await callGasServer("apiSaveAnswerKey", items);
+        } else {
+          const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ action: "save_answer_key", items }),
+            redirect: "follow"
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          data = await res.json();
+        }
+        if (!data || data.status !== "ok") throw new Error((data && data.message) || "寫入失敗");
+
+        state.syncConfig.lastSyncedAt = formatTimestamp();
+        saveSyncConfig();
+        const msg = `已將標準答案（${getKeyCount()} / ${QUESTIONS.length} 題）同步至試算表「標準答案」分頁！`;
+        if (logEl) logEl.textContent = msg;
+        showToast(msg);
+        return true;
+      } catch (err) {
+        const msg = `推送標準答案失敗：${err.message}`;
+        if (logEl) logEl.textContent = msg;
+        showToast(msg);
+        return false;
+      }
+    }
+
+    // =========================================================================
+    // 7. Rendering Functions
+    // =========================================================================
+    function updateHeaderBadges() {
+      document.getElementById("key-badge-count").textContent = `${getKeyCount()}/${QUESTIONS.length}`;
+      document.getElementById("history-badge-count").textContent = String(state.history.length);
+      updateSyncIndicators();
+    }
+
+    function updateProgress() {
+      const labDone = QUESTIONS.filter(q => state.answers[q.id] && Boolean(state.answers[q.id].labResult)).length;
+      const singleDone = QUESTIONS.filter(q => state.answers[q.id] && Boolean(state.answers[q.id].singleChoice)).length;
+      const pct = QUESTIONS.length > 0 ? Math.round((labDone / QUESTIONS.length) * 100) : 0;
+
+      document.getElementById("progress-text").textContent = `${labDone} / ${QUESTIONS.length} 題 (${pct}%)`;
+      document.getElementById("progress-bar").style.width = `${pct}%`;
+      document.getElementById("sub-progress-text").textContent = `教育性單選題：${singleDone} / ${QUESTIONS.length} 題`;
+    }
+
+    function renderNavPills() {
+      const container = document.getElementById("question-pills");
+      container.innerHTML = QUESTIONS.map((q, idx) => {
+        const ans = state.answers[q.id] || {};
+        const isCurrent = idx === state.currentIndex;
+        const isDone = Boolean(ans.labResult);
+        let cls = "bg-slate-100 text-slate-700 hover:bg-slate-200 border-slate-200";
+        if (isCurrent) {
+          cls = "bg-[#0f4c81] text-white border-[#0f4c81] shadow-sm";
+        } else if (isDone) {
+          cls = "bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100";
+        }
+        const flagDot = ans.flagged
+          ? `<span class="w-2 h-2 rounded-full bg-amber-400 border border-white absolute -top-0.5 -right-0.5"></span>`
+          : "";
+        return `
+          <button type="button" data-jump-index="${idx}"
+            class="nav-pill relative w-9 h-9 rounded-lg border text-xs font-bold flex items-center justify-center ${cls}"
+            title="第 ${q.id} 題：${escapeHtml(q.specimenType)}">
+            ${q.id}
+            ${flagDot}
+          </button>
+        `;
+      }).join("");
+    }
+
+    function renderFilterCounts() {
+      const answeredCount = QUESTIONS.filter(q => state.answers[q.id] && Boolean(state.answers[q.id].labResult)).length;
+      const unansweredCount = QUESTIONS.length - answeredCount;
+      const flaggedCount = QUESTIONS.filter(q => state.answers[q.id] && state.answers[q.id].flagged).length;
+      const totalOpts = QUESTIONS.reduce((sum, q) => sum + q.singleOptions.length, 0);
+
+      document.getElementById("all-count-summary").textContent = `共 ${QUESTIONS.length} 題｜${totalOpts} 個教育性單選選項`;
+
+      const labels = {
+        all: `全部 (${QUESTIONS.length})`,
+        unanswered: `未作答 (${unansweredCount})`,
+        answered: `已作答 (${answeredCount})`,
+        flagged: `待複查 (${flaggedCount})`
+      };
+
+      document.querySelectorAll(".filter-btn").forEach(btn => {
+        const f = btn.getAttribute("data-filter");
+        btn.textContent = labels[f];
+        if (f === state.filter) {
+          btn.className = "filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-[#0f4c81] text-white";
+        } else {
+          btn.className = "filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200";
+        }
+      });
+    }
+
+    function buildQuestionCardHtml(q) {
+      const ans = state.answers[q.id] || { labResult: null, singleChoice: null, note: "", flagged: false };
+      const warning = checkConsistency(q, ans);
+
+      const labButtonsHtml = q.labOptions.map(opt => {
+        const isPos = opt.startsWith("陽性");
+        const isSelected = ans.labResult === opt;
+        let selectedCls = "";
+        if (isSelected) {
+          selectedCls = isPos ? "selected-pos text-rose-900 font-bold" : "selected-neg text-emerald-900 font-bold";
+        } else {
+          selectedCls = "border-slate-200 bg-white text-slate-700 font-medium";
+        }
+        const badgeColor = isPos
+          ? (isSelected ? "bg-rose-600 text-white" : "bg-rose-100 text-rose-700")
+          : (isSelected ? "bg-emerald-600 text-white" : "bg-emerald-100 text-emerald-700");
+
+        return `
+          <button type="button"
+            data-action="select-lab"
+            data-qid="${q.id}"
+            data-value="${escapeHtml(opt)}"
+            class="option-card flex items-center justify-between gap-3 px-4 py-3.5 rounded-xl border text-left w-full ${selectedCls}">
+            <div class="flex items-center gap-3">
+              <span class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${badgeColor}">
+                ${isPos ? "+" : "−"}
+              </span>
+              <span class="text-sm sm:text-base">${escapeHtml(opt)}</span>
+            </div>
+            ${isSelected ? `<i data-lucide="check-circle-2" class="w-5 h-5 shrink-0 ${isPos ? "text-rose-600" : "text-emerald-600"}"></i>` : `<span class="w-5 h-5 rounded-full border-2 border-slate-300 shrink-0"></span>`}
+          </button>
+        `;
+      }).join("");
+
+      const renderSingleOpt = (o) => {
+        const isSelected = ans.singleChoice === o.code;
+        const catTag = q.isGyn
+          ? (o.category === "neg"
+              ? `<span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 shrink-0">陰性</span>`
+              : `<span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 shrink-0">陽性追蹤</span>`)
+          : "";
+        return `
+          <button type="button"
+            data-action="select-single"
+            data-qid="${q.id}"
+            data-code="${escapeHtml(o.code)}"
+            class="option-card flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-lg border text-left w-full ${isSelected ? "selected" : "border-slate-200 bg-white"}">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="font-mono text-xs font-bold px-2 py-0.5 rounded shrink-0 ${isSelected ? "bg-[#0f4c81] text-white" : "bg-slate-100 text-slate-700"}">${escapeHtml(o.code)}</span>
+              <span class="text-xs sm:text-sm ${isSelected ? "text-[#0f4c81] font-semibold" : "text-slate-700"} leading-snug">${escapeHtml(o.label)}</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${catTag}
+              ${isSelected ? `<i data-lucide="check" class="w-4 h-4 text-[#0f4c81]"></i>` : ""}
+            </div>
+          </button>
+        `;
+      };
+
+      let singleOptionsHtml = "";
+      if (q.isGyn) {
+        const negOpts = q.singleOptions.filter(o => o.category === "neg");
+        const posOpts = q.singleOptions.filter(o => o.category === "pos");
+        singleOptionsHtml = `
+          <div class="space-y-3">
+            <div>
+              <div class="text-[11px] font-semibold text-emerald-700 mb-1.5">陰性類別（G101 – G129）</div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${negOpts.map(renderSingleOpt).join("")}</div>
+            </div>
+            <div>
+              <div class="text-[11px] font-semibold text-rose-700 mb-1.5">陽性／須做進一步追蹤類別（G201 – G227）</div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${posOpts.map(renderSingleOpt).join("")}</div>
+            </div>
+          </div>
+        `;
+      } else {
+        singleOptionsHtml = `<div class="grid grid-cols-1 md:grid-cols-2 gap-2">${q.singleOptions.map(renderSingleOpt).join("")}</div>`;
+      }
+
+      return `
+        <article class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden fade-in" data-question-card="${q.id}">
+          <div class="bg-slate-50/90 border-b border-slate-200 px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="inline-flex items-center justify-center px-2.5 py-1 rounded-lg bg-[#0f4c81] text-white text-xs font-bold">
+                第 ${q.id} 題
+              </span>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">${escapeHtml(q.specimenType)}</h2>
+              <span class="font-mono text-xs font-semibold text-[#0f4c81] bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-md">
+                ${escapeHtml(q.specimenId)}
+              </span>
+            </div>
+
+            <button type="button"
+              data-action="toggle-flag"
+              data-qid="${q.id}"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium transition ${ans.flagged ? "bg-amber-50 border-amber-300 text-amber-800" : "bg-white border-slate-200 text-slate-500 hover:text-slate-700"}">
+              <i data-lucide="flag" class="w-3.5 h-3.5 ${ans.flagged ? "fill-amber-400 text-amber-500" : ""}"></i>
+              ${ans.flagged ? "已標記待複查" : "標記待複查"}
+            </button>
+          </div>
+
+          <div class="px-4 sm:px-5 py-3 bg-sky-50/40 border-b border-slate-100 space-y-2">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="inline-flex items-center gap-1 bg-white border border-slate-200 px-2.5 py-1 rounded-md text-slate-700">
+                <strong class="text-slate-500">性別：</strong>${escapeHtml(q.sex)}
+              </span>
+              <span class="inline-flex items-center gap-1 bg-white border border-slate-200 px-2.5 py-1 rounded-md text-slate-700">
+                <strong class="text-slate-500">年齡：</strong>${escapeHtml(q.age)} 歲
+              </span>
+              <span class="inline-flex items-center gap-1 bg-white border border-slate-200 px-2.5 py-1 rounded-md text-slate-700">
+                <strong class="text-slate-500">染色法：</strong>${escapeHtml(q.stain)}
+              </span>
+            </div>
+            <div class="text-xs sm:text-sm text-slate-800 bg-white/90 border border-slate-200/80 rounded-lg px-3 py-2 leading-relaxed">
+              <span class="font-semibold text-slate-500 mr-1">個案病史說明：</span>${escapeHtml(q.history)}
+            </div>
+          </div>
+
+          <div class="p-4 sm:p-5 space-y-5">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                  <span class="w-1.5 h-4 bg-[#0f4c81] rounded-full inline-block"></span>
+                  比對實驗室判讀結果
+                  <span class="text-[11px] font-semibold text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded">評核計分項</span>
+                </h3>
+                ${ans.labResult ? `<button type="button" data-action="clear-lab" data-qid="${q.id}" class="text-[11px] text-slate-400 hover:text-slate-600">清除選擇</button>` : ""}
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                ${labButtonsHtml}
+              </div>
+            </div>
+
+            ${warning ? `
+              <div class="flex items-start gap-2 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs">
+                <i data-lucide="alert-circle" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+                <span>${escapeHtml(warning)}</span>
+              </div>
+            ` : ""}
+
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                  <span class="w-1.5 h-4 bg-sky-400 rounded-full inline-block"></span>
+                  單選題判讀結果
+                  <span class="text-[11px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded">僅供教育性參考，不列入評核成績</span>
+                </h3>
+                ${ans.singleChoice ? `<button type="button" data-action="clear-single" data-qid="${q.id}" class="text-[11px] text-slate-400 hover:text-slate-600">清除選擇</button>` : ""}
+              </div>
+              ${singleOptionsHtml}
+            </div>
+
+            <div class="pt-1 border-t border-slate-100">
+              <label class="block text-xs font-medium text-slate-500 mb-1">閱片備註（選填，僅供個人複習記錄）</label>
+              <input type="text"
+                data-action="edit-note"
+                data-qid="${q.id}"
+                value="${escapeHtml(ans.note)}"
+                placeholder="可記錄鏡下細胞形態特徵、核質比、背景特徵等..."
+                class="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0f4c81]/20 focus:border-[#0f4c81]" />
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderQuiz() {
+      updateHeaderBadges();
+      updateProgress();
+
+      const controlPanel = document.getElementById("control-panel");
+      const quizWorkspace = document.getElementById("quiz-workspace");
+      const resultsView = document.getElementById("results-view");
+      const analyticsView = document.getElementById("analytics-view");
+      const analyticsBtn = document.getElementById("btn-toggle-analytics");
+
+      if (state.viewAnalytics) {
+        controlPanel.classList.add("hidden");
+        quizWorkspace.classList.add("hidden");
+        resultsView.classList.add("hidden");
+        analyticsView.classList.remove("hidden");
+        analyticsBtn.className = "flex items-center gap-1.5 bg-amber-400 text-slate-900 text-xs font-bold px-2.5 py-1.5 rounded-lg transition shadow-sm";
+        renderAnalytics();
+        lucide.createIcons();
+        return;
+      }
+
+      analyticsView.classList.add("hidden");
+      analyticsBtn.className = "flex items-center gap-1.5 bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/40 text-amber-100 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition";
+
+      if (state.submitted) {
+        controlPanel.classList.add("hidden");
+        quizWorkspace.classList.add("hidden");
+        resultsView.classList.remove("hidden");
+        renderResults();
+        lucide.createIcons();
+        return;
+      }
+
+      controlPanel.classList.remove("hidden");
+      quizWorkspace.classList.remove("hidden");
+      resultsView.classList.add("hidden");
+
+      const singleNav = document.getElementById("single-nav-container");
+      const allFilter = document.getElementById("all-filter-container");
+      const singlePagination = document.getElementById("single-pagination");
+      const btnSingle = document.getElementById("btn-mode-single");
+      const btnAll = document.getElementById("btn-mode-all");
+
+      if (state.mode === "single") {
+        singleNav.classList.remove("hidden");
+        allFilter.classList.add("hidden");
+        singlePagination.classList.remove("hidden");
+        btnSingle.className = "px-2.5 py-1.5 text-xs font-medium rounded-md bg-white text-[#0f4c81] shadow-sm transition";
+        btnAll.className = "px-2.5 py-1.5 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900 transition";
+        renderNavPills();
+
+        const q = QUESTIONS[state.currentIndex];
+        document.getElementById("questions-container").innerHTML = buildQuestionCardHtml(q);
+        document.getElementById("btn-prev").disabled = state.currentIndex === 0;
+        document.getElementById("btn-next").disabled = state.currentIndex === QUESTIONS.length - 1;
+      } else {
+        singleNav.classList.add("hidden");
+        allFilter.classList.remove("hidden");
+        singlePagination.classList.add("hidden");
+        btnAll.className = "px-2.5 py-1.5 text-xs font-medium rounded-md bg-white text-[#0f4c81] shadow-sm transition";
+        btnSingle.className = "px-2.5 py-1.5 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900 transition";
+        renderFilterCounts();
+
+        const filtered = QUESTIONS.filter(q => {
+          const a = state.answers[q.id] || {};
+          if (state.filter === "unanswered") return !a.labResult;
+          if (state.filter === "answered") return Boolean(a.labResult);
+          if (state.filter === "flagged") return a.flagged;
+          return true;
+        });
+
+        const container = document.getElementById("questions-container");
+        if (filtered.length === 0) {
+          container.innerHTML = `
+            <div class="bg-white rounded-xl border border-slate-200 p-10 text-center text-slate-500 text-sm">
+              目前篩選條件下沒有符合的題目。
+            </div>
+          `;
+        } else {
+          container.innerHTML = filtered.map(buildQuestionCardHtml).join("");
+        }
+      }
+
+      lucide.createIcons();
+    }
+
+    function renderResults() {
+      const labDone = QUESTIONS.filter(q => state.answers[q.id] && Boolean(state.answers[q.id].labResult)).length;
+      const singleDone = QUESTIONS.filter(q => state.answers[q.id] && Boolean(state.answers[q.id].singleChoice)).length;
+      const score = computeScore(state.answers);
+
+      const cloudBadge = document.getElementById("result-cloud-badge");
+      if (state.lastSubmittedSynced) {
+        cloudBadge.className = "inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-sky-50 text-[#0f4c81] border border-sky-200";
+        cloudBadge.innerHTML = `<i data-lucide="cloud-check" class="w-3.5 h-3.5"></i> 已同步寫入試算表「表單回覆」`;
+      } else {
+        cloudBadge.className = "inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200";
+        cloudBadge.innerHTML = `<i data-lucide="cloud-off" class="w-3.5 h-3.5"></i> 尚未同步至試算表`;
+      }
+
+      document.getElementById("result-meta").textContent =
+        `職類別：${state.role || "未填寫"}｜測試者姓名：${state.examinee || "未填寫"}｜交卷時間：${state.lastSubmittedAt || formatTimestamp()}｜閱片用時：${formatTime(state.timerSeconds)}`;
+
+      const labScoreDisplay = score.keyTotal > 0
+        ? `${score.labCorrect} / ${score.keyTotal}`
+        : "待設定標準答案";
+      const labPctDisplay = score.keyTotal > 0
+        ? `正確率 ${Math.round((score.labCorrect / score.keyTotal) * 100)}%`
+        : "可於右上角輸入學會解答";
+
+      const singleScoreDisplay = score.singleKeyTotal > 0
+        ? `${score.singleCorrect} / ${score.singleKeyTotal}`
+        : `${singleDone} / ${QUESTIONS.length}`;
+      const singleSubDisplay = score.singleKeyTotal > 0
+        ? `參考一致率 ${Math.round((score.singleCorrect / score.singleKeyTotal) * 100)}%`
+        : "教育性單選作答數";
+
+      document.getElementById("result-kpi-grid").innerHTML = `
+        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80">
+          <div class="text-xs text-slate-500 font-medium">比對實驗室評核</div>
+          <div class="text-lg sm:text-xl font-bold text-[#0f4c81] mt-1">${labScoreDisplay}</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">${labPctDisplay}</div>
+        </div>
+        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80">
+          <div class="text-xs text-slate-500 font-medium">評核項作答完成度</div>
+          <div class="text-lg sm:text-xl font-bold text-slate-900 mt-1">${labDone} / ${QUESTIONS.length}</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">${labDone === QUESTIONS.length ? "全數完成" : `尚有 ${QUESTIONS.length - labDone} 題未答`}</div>
+        </div>
+        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80">
+          <div class="text-xs text-slate-500 font-medium">教育性單選題</div>
+          <div class="text-lg sm:text-xl font-bold text-slate-900 mt-1">${singleScoreDisplay}</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">${singleSubDisplay}</div>
+        </div>
+        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80">
+          <div class="text-xs text-slate-500 font-medium">總閱片時間</div>
+          <div class="text-lg sm:text-xl font-bold font-mono text-slate-900 mt-1">${formatTime(state.timerSeconds)}</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">顯微鏡閱片紀錄</div>
+        </div>
+      `;
+
+      document.getElementById("result-table-body").innerHTML = QUESTIONS.map(q => {
+        const ans = state.answers[q.id] || {};
+        const key = state.answerKey[q.id];
+        const labText = ans.labResult || "—（未作答）";
+        const singleText = formatSingleChoiceText(q, ans.singleChoice) || "—（未作答）";
+        const isPos = ans.labResult && ans.labResult.startsWith("陽性");
+
+        let labBadge = `<span class="text-slate-400">${escapeHtml(labText)}</span>`;
+        if (ans.labResult) {
+          labBadge = isPos
+            ? `<span class="inline-flex px-2 py-0.5 rounded-md bg-rose-50 text-rose-800 border border-rose-200 font-semibold">${escapeHtml(labText)}</span>`
+            : `<span class="inline-flex px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold">${escapeHtml(labText)}</span>`;
+        }
+
+        let statusHtml = `<span class="text-xs text-slate-400">未設解答</span>`;
+        if (key && key.labResult) {
+          if (ans.labResult === key.labResult) {
+            statusHtml = `<span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full"><i data-lucide="check" class="w-3.5 h-3.5"></i> 正確</span>`;
+          } else {
+            statusHtml = `
+              <div class="space-y-0.5">
+                <span class="inline-flex items-center gap-1 text-xs font-semibold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full"><i data-lucide="x" class="w-3.5 h-3.5"></i> 不符</span>
+                <div class="text-[11px] text-slate-500">標準：${escapeHtml(key.labResult)}</div>
+              </div>
+            `;
+          }
+        }
+
+        let singleRefHtml = "";
+        if (key && key.singleChoice) {
+          const match = ans.singleChoice === key.singleChoice;
+          singleRefHtml = `<div class="text-[11px] mt-1 ${match ? "text-emerald-700" : "text-amber-700"}">參考解答：${escapeHtml(formatSingleChoiceText(q, key.singleChoice))}</div>`;
+        }
+
+        return `
+          <tr class="hover:bg-slate-50/70 print-break-inside">
+            <td class="py-3 px-3 font-bold text-slate-800 whitespace-nowrap">第 ${q.id} 題</td>
+            <td class="py-3 px-3">
+              <div class="font-semibold text-slate-900">${escapeHtml(q.specimenType)}</div>
+              <div class="font-mono text-[11px] text-slate-500">${escapeHtml(q.specimenId)}</div>
+            </td>
+            <td class="py-3 px-3 whitespace-nowrap">${labBadge}</td>
+            <td class="py-3 px-3">
+              <div class="text-slate-800">${escapeHtml(singleText)}</div>
+              ${singleRefHtml}
+              ${ans.note ? `<div class="text-[11px] text-slate-500 mt-1">備註：${escapeHtml(ans.note)}</div>` : ""}
+            </td>
+            <td class="py-3 px-3 whitespace-nowrap">${statusHtml}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // 7B. Role-Based Score Analytics Dashboard
+    // =========================================================================
+    function getAnalyticsRecords() {
+      const src = state.analyticsSource;
+      if (src === "local") return state.history.slice();
+      if (src === "cloud") return state.cloudHistory.slice();
+      // merged: deduplicate by timestamp + examinee
+      const seen = new Set();
+      const merged = [];
+      [...state.cloudHistory, ...state.history].forEach(r => {
+        const key = `${r.timestamp || ""}|${r.examinee || ""}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          merged.push(r);
+        }
+      });
+      return merged;
+    }
+
+    function normalizeRoleName(r) {
+      const val = String(r || "").trim();
+      if (!val || val === "未填寫") return "其他／未分類";
+      return val;
+    }
+
+    function computeAnalyticsData(records) {
+      const keyTotal = getKeyCount();
+      const singleKeyTotal = QUESTIONS.filter(q => state.answerKey[q.id] && Boolean(state.answerKey[q.id].singleChoice)).length;
+      const coreRoles = ["醫檢師", "主治醫師", "住院醫師"];
+      const roleMap = {};
+      coreRoles.forEach(r => {
+        roleMap[r] = { role: r, count: 0, labPcts: [], singlePcts: [], completedCounts: [] };
+      });
+
+      const enriched = records.map(rec => {
+        const role = normalizeRoleName(rec.role);
+        if (!roleMap[role]) {
+          roleMap[role] = { role, count: 0, labPcts: [], singlePcts: [], completedCounts: [] };
+        }
+        const ans = rec.answers || {};
+        const done = QUESTIONS.filter(q => ans[q.id] && Boolean(ans[q.id].labResult)).length;
+        const sc = computeScore(ans);
+        const labPct = sc.keyTotal > 0 ? Math.round((sc.labCorrect / sc.keyTotal) * 1000) / 10 : null;
+        const singlePct = sc.singleKeyTotal > 0 ? Math.round((sc.singleCorrect / sc.singleKeyTotal) * 1000) / 10 : null;
+
+        roleMap[role].count++;
+        roleMap[role].completedCounts.push(done);
+        if (labPct !== null) roleMap[role].labPcts.push(labPct);
+        if (singlePct !== null) roleMap[role].singlePcts.push(singlePct);
+
+        return { rec, role, done, sc, labPct, singlePct };
+      });
+
+      // Keep core roles + any extra roles that have count > 0
+      const roleSummaries = Object.values(roleMap)
+        .filter(item => coreRoles.includes(item.role) || item.count > 0)
+        .map(item => {
+          const avgLab = item.labPcts.length
+            ? Math.round((item.labPcts.reduce((a, b) => a + b, 0) / item.labPcts.length) * 10) / 10
+            : null;
+          const maxLab = item.labPcts.length ? Math.max(...item.labPcts) : null;
+          const minLab = item.labPcts.length ? Math.min(...item.labPcts) : null;
+          const avgSingle = item.singlePcts.length
+            ? Math.round((item.singlePcts.reduce((a, b) => a + b, 0) / item.singlePcts.length) * 10) / 10
+            : null;
+          const avgDone = item.completedCounts.length
+            ? Math.round((item.completedCounts.reduce((a, b) => a + b, 0) / item.completedCounts.length) * 10) / 10
+            : 0;
+          return { ...item, avgLab, maxLab, minLab, avgSingle, avgDone };
+        });
+
+      const questionStats = QUESTIONS.map(q => {
+        const key = state.answerKey[q.id] || {};
+        let answered = 0;
+        let posCount = 0;
+        let correctCount = 0;
+        const singleFreq = {};
+        const byRole = { "醫檢師": { n: 0, ok: 0, pos: 0 }, "主治醫師": { n: 0, ok: 0, pos: 0 }, "住院醫師": { n: 0, ok: 0, pos: 0 } };
+
+        enriched.forEach(item => {
+          const a = (item.rec.answers && item.rec.answers[q.id]) || {};
+          if (a.labResult) {
+            answered++;
+            const isPos = a.labResult.startsWith("陽性");
+            if (isPos) posCount++;
+            const isCorrect = key.labResult ? a.labResult === key.labResult : false;
+            if (isCorrect) correctCount++;
+
+            if (byRole[item.role]) {
+              byRole[item.role].n++;
+              if (isPos) byRole[item.role].pos++;
+              if (isCorrect) byRole[item.role].ok++;
+            }
+          }
+          if (a.singleChoice) {
+            singleFreq[a.singleChoice] = (singleFreq[a.singleChoice] || 0) + 1;
+          }
+        });
+
+        const posPct = answered > 0 ? Math.round((posCount / answered) * 100) : null;
+        const consensusPct = answered > 0 ? Math.round((Math.max(posCount, answered - posCount) / answered) * 100) : null;
+        const accPct = (key.labResult && answered > 0) ? Math.round((correctCount / answered) * 100) : null;
+
+        let topSingle = "—";
+        const entries = Object.entries(singleFreq).sort((a, b) => b[1] - a[1]);
+        if (entries.length > 0) {
+          const [topCode, cnt] = entries[0];
+          const opt = q.singleOptions.find(o => o.code === topCode);
+          topSingle = `${topCode}${opt ? " " + opt.label : ""} (${cnt}人)`;
+        }
+
+        return { q, key, answered, posPct, consensusPct, accPct, byRole, topSingle };
+      });
+
+      return { keyTotal, singleKeyTotal, enriched, roleSummaries, questionStats };
+    }
+
+    function renderAnalytics() {
+      const records = getAnalyticsRecords();
+      const { keyTotal, singleKeyTotal, enriched, roleSummaries, questionStats } = computeAnalyticsData(records);
+
+      document.getElementById("analytics-source-select").value = state.analyticsSource;
+      document.getElementById("analytics-role-filter").value = state.analyticsRoleFilter;
+
+      const srcLabel = state.analyticsSource === "cloud"
+        ? "雲端試算表「表單回覆」"
+        : (state.analyticsSource === "local" ? "本機瀏覽器紀錄" : "雲端＋本機合併紀錄");
+      const syncInfo = state.syncConfig.lastSyncedAt ? `｜最後同步：${state.syncConfig.lastSyncedAt}` : "";
+      document.getElementById("analytics-subtitle").textContent = `資料來源：${srcLabel}（共 ${records.length} 筆）${syncInfo}`;
+
+      const nokeyBanner = document.getElementById("analytics-nokey-banner");
+      if (keyTotal === 0) {
+        nokeyBanner.classList.remove("hidden");
+      } else {
+        nokeyBanner.classList.add("hidden");
+      }
+
+      // KPI Cards
+      const allLabPcts = enriched.map(e => e.labPct).filter(v => v !== null);
+      const overallAvg = allLabPcts.length
+        ? `${(allLabPcts.reduce((a, b) => a + b, 0) / allLabPcts.length).toFixed(1)}%`
+        : "待設解答";
+      const passCount = allLabPcts.filter(v => v >= 80).length;
+      const passRate = allLabPcts.length
+        ? `${Math.round((passCount / allLabPcts.length) * 100)}% (${passCount}/${allLabPcts.length})`
+        : "—";
+      const activeRolesCount = roleSummaries.filter(r => r.count > 0).length;
+      const avgConsensusList = questionStats.map(qs => qs.consensusPct).filter(v => v !== null);
+      const avgConsensus = avgConsensusList.length
+        ? `${Math.round(avgConsensusList.reduce((a, b) => a + b, 0) / avgConsensusList.length)}%`
+        : "—";
+
+      document.getElementById("analytics-kpi-grid").innerHTML = `
+        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80">
+          <div class="text-xs text-slate-500 font-medium">總受測人次</div>
+          <div class="text-xl font-bold text-[#0f4c81] mt-1">${records.length} 人次</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">涵蓋 ${activeRolesCount} 種職類別</div>
+        </div>
+        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80">
+          <div class="text-xs text-slate-500 font-medium">整體評核平均正確率</div>
+          <div class="text-xl font-bold text-slate-900 mt-1">${overallAvg}</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">${keyTotal > 0 ? `已設 ${keyTotal}/${QUESTIONS.length} 題解答` : "尚未設定標準答案"}</div>
+        </div>
+        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80">
+          <div class="text-xs text-slate-500 font-medium">達標率（≥ 80%）</div>
+          <div class="text-xl font-bold text-emerald-700 mt-1">${passRate}</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">比對實驗室評核項</div>
+        </div>
+        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80">
+          <div class="text-xs text-slate-500 font-medium">整體逐題判讀共識度</div>
+          <div class="text-xl font-bold text-slate-900 mt-1">${avgConsensus}</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">跨人員陰陽性一致比例</div>
+        </div>
+      `;
+
+      // Role Comparison Table
+      document.getElementById("analytics-role-tbody").innerHTML = roleSummaries.map(r => {
+        const avgLabCell = r.avgLab !== null
+          ? `<span class="font-bold text-[#0f4c81]">${r.avgLab}%</span>`
+          : (r.count > 0 ? `<span class="text-slate-400">待設解答（平均答 ${r.avgDone} 題）</span>` : `<span class="text-slate-300">—</span>`);
+        const rangeCell = (r.maxLab !== null && r.minLab !== null)
+          ? `${r.maxLab}% / ${r.minLab}%`
+          : `<span class="text-slate-300">—</span>`;
+        const singleCell = r.avgSingle !== null
+          ? `<span class="font-semibold text-slate-800">${r.avgSingle}%</span>`
+          : `<span class="text-slate-300">—</span>`;
+        return `
+          <tr class="hover:bg-slate-50/70">
+            <td class="py-3 px-3 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(r.role)}</td>
+            <td class="py-3 px-3 whitespace-nowrap">
+              <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold ${r.count > 0 ? "bg-sky-50 text-[#0f4c81]" : "bg-slate-100 text-slate-400"}">${r.count} 人</span>
+            </td>
+            <td class="py-3 px-3 whitespace-nowrap">${avgLabCell}</td>
+            <td class="py-3 px-3 whitespace-nowrap text-slate-600">${rangeCell}</td>
+            <td class="py-3 px-3 whitespace-nowrap">${singleCell}</td>
+          </tr>
+        `;
+      }).join("");
+
+      // Chart.js Bar Chart
+      const chartCanvas = document.getElementById("role-analytics-chart");
+      if (state.analyticsChartInstance) {
+        state.analyticsChartInstance.destroy();
+        state.analyticsChartInstance = null;
+      }
+      if (typeof Chart !== "undefined" && chartCanvas) {
+        const labels = roleSummaries.map(r => r.role);
+        const hasScores = keyTotal > 0;
+        document.getElementById("analytics-chart-title").textContent = hasScores
+          ? "各職類評核平均正確率 (%)"
+          : "各職類受測人次分布";
+
+        const datasets = hasScores
+          ? [
+              {
+                label: "比對評核平均 (%)",
+                data: roleSummaries.map(r => r.avgLab ?? 0),
+                backgroundColor: "#0f4c81",
+                borderRadius: 6
+              },
+              ...(singleKeyTotal > 0 ? [{
+                label: "教育性單選一致率 (%)",
+                data: roleSummaries.map(r => r.avgSingle ?? 0),
+                backgroundColor: "#38bdf8",
+                borderRadius: 6
+              }] : [])
+            ]
+          : [
+              {
+                label: "受測人次",
+                data: roleSummaries.map(r => r.count),
+                backgroundColor: "#0f4c81",
+                borderRadius: 6
+              }
+            ];
+
+        state.analyticsChartInstance = new Chart(chartCanvas.getContext("2d"), {
+          type: "bar",
+          data: { labels, datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } }
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                max: hasScores ? 100 : undefined,
+                ticks: { stepSize: hasScores ? 20 : 1 }
+              }
+            }
+          }
+        });
+      }
+
+      // Per-question breakdown table
+      document.getElementById("analytics-question-tbody").innerHTML = questionStats.map(qs => {
+        const fmtRoleCell = (rName) => {
+          const d = qs.byRole[rName];
+          if (!d || d.n === 0) return `<span class="text-slate-300">—</span>`;
+          if (qs.key.labResult) {
+            const pct = Math.round((d.ok / d.n) * 100);
+            const cls = pct >= 80 ? "text-emerald-700 bg-emerald-50" : (pct >= 50 ? "text-amber-700 bg-amber-50" : "text-rose-700 bg-rose-50");
+            return `<span class="inline-flex px-2 py-0.5 rounded font-semibold ${cls}">${pct}% (${d.ok}/${d.n})</span>`;
+          }
+          const posP = Math.round((d.pos / d.n) * 100);
+          return `<span class="text-slate-600">陽 ${posP}% (${d.n}人)</span>`;
+        };
+
+        const overallCell = qs.accPct !== null
+          ? `<span class="inline-flex px-2 py-0.5 rounded-full font-bold ${qs.accPct >= 80 ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}">正確 ${qs.accPct}%</span>`
+          : (qs.consensusPct !== null
+              ? `<span class="inline-flex px-2 py-0.5 rounded-full bg-sky-50 text-[#0f4c81] font-semibold">共識 ${qs.consensusPct}%</span>`
+              : `<span class="text-slate-300">—</span>`);
+
+        const posCell = qs.posPct !== null
+          ? `<span class="font-medium text-slate-700">陽 ${qs.posPct}% / 陰 ${100 - qs.posPct}%</span>`
+          : `<span class="text-slate-300">—</span>`;
+
+        return `
+          <tr class="hover:bg-slate-50/70 print-break-inside">
+            <td class="py-2.5 px-3 whitespace-nowrap">
+              <div class="font-bold text-slate-900">第 ${qs.q.id} 題｜${escapeHtml(qs.q.specimenType)}</div>
+              <div class="font-mono text-[10px] text-slate-400">${escapeHtml(qs.q.specimenId)}</div>
+            </td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${posCell}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${overallCell}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${fmtRoleCell("醫檢師")}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${fmtRoleCell("主治醫師")}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${fmtRoleCell("住院醫師")}</td>
+            <td class="py-2.5 px-3 text-slate-700">${escapeHtml(qs.topSingle)}</td>
+          </tr>
+        `;
+      }).join("");
+
+      // Individual Examinees List
+      const filteredList = enriched.filter(item => {
+        if (state.analyticsRoleFilter === "all") return true;
+        if (state.analyticsRoleFilter === "其他") {
+          return !["醫檢師", "主治醫師", "住院醫師"].includes(item.role);
+        }
+        return item.role === state.analyticsRoleFilter;
+      });
+
+      const recTbody = document.getElementById("analytics-records-tbody");
+      if (filteredList.length === 0) {
+        recTbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">目前篩選條件下尚無作答紀錄。</td></tr>`;
+      } else {
+        recTbody.innerHTML = filteredList.map(item => {
+          const labScoreCell = item.labPct !== null
+            ? `<span class="font-bold ${item.labPct >= 80 ? "text-emerald-700" : "text-rose-700"}">${item.sc.labCorrect}/${item.sc.keyTotal} (${item.labPct}%)</span>`
+            : `<span class="text-slate-400">待設解答</span>`;
+          const singleCell = item.singlePct !== null
+            ? `${item.sc.singleCorrect}/${item.sc.singleKeyTotal} (${item.singlePct}%)`
+            : `<span class="text-slate-400">—</span>`;
+          return `
+            <tr class="hover:bg-slate-50/70">
+              <td class="py-2.5 px-3 font-mono text-xs text-slate-500 whitespace-nowrap">${escapeHtml(item.rec.timestamp || "")}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-xs font-semibold">${escapeHtml(item.role)}</span></td>
+              <td class="py-2.5 px-3 font-semibold text-slate-900 whitespace-nowrap">${escapeHtml(item.rec.examinee || "未填寫")}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap">${item.done} / ${QUESTIONS.length}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap">${labScoreCell}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap">${singleCell}</td>
+            </tr>
+          `;
+        }).join("");
+      }
+    }
+
+    function exportAnalyticsCsv() {
+      const records = getAnalyticsRecords();
+      const { roleSummaries } = computeAnalyticsData(records);
+      const lines = [
+        ["職類別", "受測人次", "比對評核平均(%)", "最高分(%)", "最低分(%)", "教育性單選一致率(%)"].map(escapeCsvCell).join(",")
+      ];
+      roleSummaries.forEach(r => {
+        lines.push([
+          r.role,
+          r.count,
+          r.avgLab !== null ? r.avgLab : "",
+          r.maxLab !== null ? r.maxLab : "",
+          r.minLab !== null ? r.minLab : "",
+          r.avgSingle !== null ? r.avgSingle : ""
+        ].map(escapeCsvCell).join(","));
+      });
+      const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "115年細胞病理能力試驗_各職類成績分析.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("已匯出各職類成績分析 CSV");
+    }
+
+    // =========================================================================
+    // 8. Modals (Confirm, Sync, Answer Key, History)
+    // =========================================================================
+    function openConfirmModal({ title, desc, okText, onConfirm }) {
+      document.getElementById("modal-confirm-title").textContent = title;
+      document.getElementById("modal-confirm-desc").textContent = desc;
+      document.getElementById("btn-modal-ok").textContent = okText || "確認";
+      state.confirmAction = onConfirm;
+      document.getElementById("modal-confirm").classList.remove("hidden");
+      lucide.createIcons();
+    }
+
+    function closeConfirmModal() {
+      document.getElementById("modal-confirm").classList.add("hidden");
+      state.confirmAction = null;
+    }
+
+    function switchSyncTab(tabName) {
+      const cfgTab = document.getElementById("tab-sync-config");
+      const scrTab = document.getElementById("tab-sync-script");
+      const cfgPanel = document.getElementById("panel-sync-config");
+      const scrPanel = document.getElementById("panel-sync-script");
+      if (tabName === "script") {
+        scrTab.className = "px-3.5 py-2 text-xs font-bold border-b-2 border-[#0f4c81] text-[#0f4c81]";
+        cfgTab.className = "px-3.5 py-2 text-xs font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800";
+        scrPanel.classList.remove("hidden");
+        cfgPanel.classList.add("hidden");
+      } else {
+        cfgTab.className = "px-3.5 py-2 text-xs font-bold border-b-2 border-[#0f4c81] text-[#0f4c81]";
+        scrTab.className = "px-3.5 py-2 text-xs font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800";
+        cfgPanel.classList.remove("hidden");
+        scrPanel.classList.add("hidden");
+      }
+    }
+
+    function openSyncModal(defaultTab) {
+      document.getElementById("apps-script-url-input").value = state.syncConfig.url || "";
+      document.getElementById("chk-auto-push").checked = state.syncConfig.autoPush !== false;
+      document.getElementById("gas-code-display").textContent = APPS_SCRIPT_CODE;
+      switchSyncTab(defaultTab || "config");
+      document.getElementById("modal-sync").classList.remove("hidden");
+      lucide.createIcons();
+    }
+
+    function openKeyModal() {
+      const body = document.getElementById("key-modal-body");
+      body.innerHTML = QUESTIONS.map(q => {
+        const k = state.answerKey[q.id] || { labResult: "", singleChoice: "" };
+        const labOptsHtml = `<option value="">-- 未設定 --</option>` + q.labOptions.map(opt =>
+          `<option value="${escapeHtml(opt)}" ${k.labResult === opt ? "selected" : ""}>${escapeHtml(opt)}</option>`
+        ).join("");
+        const singleOptsHtml = `<option value="">-- 未設定 --</option>` + q.singleOptions.map(o =>
+          `<option value="${escapeHtml(o.code)}" ${k.singleChoice === o.code ? "selected" : ""}>${escapeHtml(o.code)} ${escapeHtml(o.label)}</option>`
+        ).join("");
+        return `
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/60 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
+            <div class="sm:col-span-3">
+              <div class="text-xs font-bold text-slate-900">第 ${q.id} 題｜${escapeHtml(q.specimenType)}</div>
+              <div class="font-mono text-[11px] text-slate-500">${escapeHtml(q.specimenId)}</div>
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">比對實驗室標準答案</label>
+              <select data-key-lab="${q.id}" class="w-full px-2 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#0f4c81]">
+                ${labOptsHtml}
+              </select>
+            </div>
+            <div class="sm:col-span-6">
+              <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">單選題參考解答（選填）</label>
+              <select data-key-single="${q.id}" class="w-full px-2 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#0f4c81]">
+                ${singleOptsHtml}
+              </select>
+            </div>
+          </div>
+        `;
+      }).join("");
+      updateSyncIndicators();
+      document.getElementById("modal-key").classList.remove("hidden");
+      lucide.createIcons();
+    }
+
+    function renderHistoryList() {
+      const body = document.getElementById("history-modal-body");
+      const localTab = document.getElementById("tab-history-local");
+      const cloudTab = document.getElementById("tab-history-cloud");
+      const refreshBtn = document.getElementById("btn-refresh-cloud-history");
+
+      if (state.historyTab === "cloud") {
+        cloudTab.className = "px-3 py-2 text-xs font-bold border-b-2 border-[#0f4c81] text-[#0f4c81]";
+        localTab.className = "px-3 py-2 text-xs font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800";
+        refreshBtn.classList.remove("hidden");
+
+        if (!isValidGasUrl(state.syncConfig.url)) {
+          body.innerHTML = `<div class="py-10 text-center text-sm text-slate-400">尚未設定 Apps Script 連線網址，請先點選右上角「試算表連動」完成設定。</div>`;
+        } else if (state.cloudHistory.length === 0) {
+          body.innerHTML = `<div class="py-10 text-center text-sm text-slate-400">試算表「表單回覆」分頁目前尚無資料，或請點擊右上角「重新載入」。</div>`;
+        } else {
+          body.innerHTML = state.cloudHistory.map((rec, idx) => {
+            const score = computeScore(rec.answers);
+            const scoreBadge = score.keyTotal > 0
+              ? `<span class="text-xs font-bold text-[#0f4c81] bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-md">${score.labCorrect} / ${score.keyTotal}</span>`
+              : (rec.score ? `<span class="text-xs font-bold text-[#0f4c81] bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-md">${escapeHtml(rec.score)}</span>` : "");
+            return `
+              <div class="p-3.5 rounded-xl border border-slate-200 bg-white flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="text-sm font-bold text-slate-900 flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700">${escapeHtml(rec.role || "未填職類")}</span>
+                    <span>${escapeHtml(rec.examinee || "未填寫姓名")}</span>
+                    ${scoreBadge}
+                  </div>
+                  <div class="text-xs text-slate-500 mt-0.5">試算表第 ${rec.rowNumber || "-"} 列｜時間：${escapeHtml(rec.timestamp)}</div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-cloud-load="${idx}" class="px-2.5 py-1 rounded-lg border border-slate-300 text-xs font-medium text-slate-700 hover:bg-slate-50">檢視明細</button>
+                </div>
+              </div>
+            `;
+          }).join("");
+        }
+      } else {
+        localTab.className = "px-3 py-2 text-xs font-bold border-b-2 border-[#0f4c81] text-[#0f4c81]";
+        cloudTab.className = "px-3 py-2 text-xs font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800";
+        refreshBtn.classList.add("hidden");
+
+        if (state.history.length === 0) {
+          body.innerHTML = `<div class="py-10 text-center text-sm text-slate-400">尚無本機交卷紀錄，完成測驗交卷後會自動儲存在此。</div>`;
+        } else {
+          body.innerHTML = state.history.map((rec, idx) => {
+            const score = computeScore(rec.answers);
+            const scoreBadge = score.keyTotal > 0
+              ? `<span class="text-xs font-bold text-[#0f4c81] bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-md">${score.labCorrect} / ${score.keyTotal}</span>`
+              : `<span class="text-xs text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">已答 ${QUESTIONS.filter(q => rec.answers[q.id] && rec.answers[q.id].labResult).length}/${QUESTIONS.length}</span>`;
+            const syncTag = rec.synced
+              ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">已同步</span>`
+              : `<button type="button" data-history-push="${idx}" class="px-2 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-medium hover:bg-emerald-700">補送試算表</button>`;
+            return `
+              <div class="p-3.5 rounded-xl border border-slate-200 bg-white flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="text-sm font-bold text-slate-900 flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700">${escapeHtml(rec.role || "未填職類")}</span>
+                    <span>${escapeHtml(rec.examinee || "未填寫姓名")}</span>
+                    ${scoreBadge}
+                  </div>
+                  <div class="text-xs text-slate-500 mt-0.5">交卷時間：${escapeHtml(rec.timestamp)}｜用時：${formatTime(rec.durationSeconds || 0)}</div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  ${syncTag}
+                  <button type="button" data-history-load="${idx}" class="px-2.5 py-1 rounded-lg border border-slate-300 text-xs font-medium text-slate-700 hover:bg-slate-50">檢視</button>
+                  <button type="button" data-history-csv="${idx}" class="px-2.5 py-1 rounded-lg bg-[#0f4c81] text-white text-xs font-medium hover:bg-[#0b3a63]">CSV</button>
+                </div>
+              </div>
+            `;
+          }).join("");
+        }
+      }
+      lucide.createIcons();
+    }
+
+    function openHistoryModal() {
+      document.getElementById("modal-history").classList.remove("hidden");
+      renderHistoryList();
+    }
+
+    // =========================================================================
+    // 9. Timer
+    // =========================================================================
+    function startTimerLoop() {
+      if (state.timerInterval) clearInterval(state.timerInterval);
+      state.timerInterval = setInterval(() => {
+        if (state.timerRunning && !state.submitted) {
+          state.timerSeconds++;
+          document.getElementById("timer-display").textContent = formatTime(state.timerSeconds);
+        }
+      }, 1000);
+    }
+
+    // =========================================================================
+    // 10. Event Listeners
+    // =========================================================================
+    function bindEvents() {
+      // Role & Examinee inputs
+      const roleInput = document.getElementById("role-input");
+      roleInput.value = ["醫檢師", "主治醫師", "住院醫師"].includes(state.role) ? state.role : "";
+      roleInput.addEventListener("change", (e) => {
+        state.role = e.target.value.trim();
+        saveDraft();
+      });
+
+      const examineeInput = document.getElementById("examinee-input");
+      examineeInput.value = state.examinee;
+      examineeInput.addEventListener("input", (e) => {
+        state.examinee = e.target.value.trim();
+        saveDraft();
+      });
+
+      // Toggle reference guide
+      document.getElementById("btn-toggle-guide").addEventListener("click", () => {
+        const content = document.getElementById("guide-content");
+        const chevron = document.getElementById("guide-chevron");
+        const hidden = content.classList.toggle("hidden");
+        chevron.style.transform = hidden ? "rotate(0deg)" : "rotate(180deg)";
+      });
+
+      // Timer controls
+      document.getElementById("btn-timer-toggle").addEventListener("click", () => {
+        state.timerRunning = !state.timerRunning;
+        const btn = document.getElementById("btn-timer-toggle");
+        btn.innerHTML = `<i data-lucide="${state.timerRunning ? "pause" : "play"}" class="w-3.5 h-3.5"></i>`;
+        lucide.createIcons();
+      });
+
+      document.getElementById("btn-timer-reset").addEventListener("click", () => {
+        state.timerSeconds = 0;
+        document.getElementById("timer-display").textContent = "00:00";
+      });
+
+      // Sync Modal Triggers
+      document.getElementById("btn-open-sync-modal").addEventListener("click", () => openSyncModal("config"));
+      document.getElementById("btn-inline-open-sync").addEventListener("click", () => openSyncModal(isValidGasUrl(state.syncConfig.url) ? "config" : "script"));
+      document.getElementById("btn-quick-pull").addEventListener("click", () => pullFromSheets(false));
+      document.getElementById("btn-close-sync-modal").addEventListener("click", () => {
+        document.getElementById("modal-sync").classList.add("hidden");
+      });
+      document.getElementById("tab-sync-config").addEventListener("click", () => switchSyncTab("config"));
+      document.getElementById("tab-sync-script").addEventListener("click", () => switchSyncTab("script"));
+
+      document.getElementById("btn-copy-gas-code").addEventListener("click", () => {
+        copyTextToClipboard(APPS_SCRIPT_CODE, "已複製 Apps Script 程式碼，請貼入 Google 試算表擴充功能！");
+      });
+
+      document.getElementById("btn-save-sync-config").addEventListener("click", () => {
+        state.syncConfig.url = document.getElementById("apps-script-url-input").value.trim();
+        state.syncConfig.autoPush = document.getElementById("chk-auto-push").checked;
+        saveSyncConfig();
+        document.getElementById("modal-sync").classList.add("hidden");
+        showToast(isValidGasUrl(state.syncConfig.url) ? "已儲存 Apps Script 連線設定" : "已儲存設定（尚未填入有效 /exec 網址）");
+      });
+
+      document.getElementById("btn-clear-sync-url").addEventListener("click", () => {
+        state.syncConfig.url = "";
+        state.syncConfig.lastSyncedAt = "";
+        document.getElementById("apps-script-url-input").value = "";
+        saveSyncConfig();
+        document.getElementById("sync-log-text").textContent = "已清除連線設定。";
+        showToast("已清除試算表連線設定");
+      });
+
+      document.getElementById("btn-sync-pull").addEventListener("click", () => {
+        state.syncConfig.url = document.getElementById("apps-script-url-input").value.trim();
+        state.syncConfig.autoPush = document.getElementById("chk-auto-push").checked;
+        saveSyncConfig();
+        pullFromSheets(false);
+      });
+
+      document.getElementById("btn-sync-push-key").addEventListener("click", () => {
+        state.syncConfig.url = document.getElementById("apps-script-url-input").value.trim();
+        saveSyncConfig();
+        pushAnswerKeyToSheets();
+      });
+
+      // Mode switch
+      document.getElementById("btn-mode-single").addEventListener("click", () => {
+        state.mode = "single";
+        renderQuiz();
+      });
+      document.getElementById("btn-mode-all").addEventListener("click", () => {
+        state.mode = "all";
+        renderQuiz();
+      });
+
+      // Nav pill jump
+      document.getElementById("question-pills").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-jump-index]");
+        if (!btn) return;
+        state.currentIndex = Number(btn.getAttribute("data-jump-index"));
+        renderQuiz();
+      });
+
+      // All mode filter buttons
+      document.getElementById("filter-buttons").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-filter]");
+        if (!btn) return;
+        state.filter = btn.getAttribute("data-filter");
+        renderQuiz();
+      });
+
+      // Question card interactions
+      const qContainer = document.getElementById("questions-container");
+      qContainer.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-action]");
+        if (!btn) return;
+        const action = btn.getAttribute("data-action");
+        const qid = Number(btn.getAttribute("data-qid"));
+        if (!state.answers[qid]) return;
+
+        if (action === "select-lab") {
+          state.answers[qid].labResult = btn.getAttribute("data-value");
+          saveDraft();
+          renderQuiz();
+        } else if (action === "clear-lab") {
+          state.answers[qid].labResult = null;
+          saveDraft();
+          renderQuiz();
+        } else if (action === "select-single") {
+          state.answers[qid].singleChoice = btn.getAttribute("data-code");
+          saveDraft();
+          renderQuiz();
+        } else if (action === "clear-single") {
+          state.answers[qid].singleChoice = null;
+          saveDraft();
+          renderQuiz();
+        } else if (action === "toggle-flag") {
+          state.answers[qid].flagged = !state.answers[qid].flagged;
+          saveDraft();
+          renderQuiz();
+        }
+      });
+
+      qContainer.addEventListener("input", (e) => {
+        const input = e.target.closest("[data-action='edit-note']");
+        if (!input) return;
+        const qid = Number(input.getAttribute("data-qid"));
+        if (state.answers[qid]) {
+          state.answers[qid].note = input.value;
+          saveDraft();
+        }
+      });
+
+      // Prev / Next
+      document.getElementById("btn-prev").addEventListener("click", () => {
+        if (state.currentIndex > 0) {
+          state.currentIndex--;
+          renderQuiz();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      });
+      document.getElementById("btn-next").addEventListener("click", () => {
+        if (state.currentIndex < QUESTIONS.length - 1) {
+          state.currentIndex++;
+          renderQuiz();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      });
+
+      // Keyboard navigation
+      document.addEventListener("keydown", (e) => {
+        if (state.submitted || state.mode !== "single") return;
+        const tag = (e.target && e.target.tagName) || "";
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+        if (e.key === "ArrowLeft" && state.currentIndex > 0) {
+          state.currentIndex--;
+          renderQuiz();
+        } else if (e.key === "ArrowRight" && state.currentIndex < QUESTIONS.length - 1) {
+          state.currentIndex++;
+          renderQuiz();
+        }
+      });
+
+      // Clear answers
+      document.getElementById("btn-clear-answers").addEventListener("click", () => {
+        openConfirmModal({
+          title: "清空目前所有作答？",
+          desc: "這會清除全部題目的判讀選擇與閱片備註，但不會刪除歷史交卷紀錄與標準答案設定。",
+          okText: "確認清空",
+          onConfirm: () => {
+            state.answers = createEmptyAnswers();
+            state.currentIndex = 0;
+            saveDraft();
+            renderQuiz();
+            showToast("已清空目前作答內容");
+          }
+        });
+      });
+
+      // Submit quiz
+      document.getElementById("btn-submit-quiz").addEventListener("click", () => {
+        const unanswered = QUESTIONS.filter(q => !state.answers[q.id] || !state.answers[q.id].labResult).map(q => `第 ${q.id} 題`);
+        const missingFields = [];
+        if (!state.role) missingFields.push("「職類別」");
+        if (!state.examinee) missingFields.push("「測試者姓名」");
+
+        const doSubmit = async () => {
+          state.lastSubmittedAt = formatTimestamp(new Date());
+          state.lastSubmittedSynced = false;
+          state.submitted = true;
+          const record = {
+            timestamp: state.lastSubmittedAt,
+            role: state.role || "未填寫",
+            examinee: state.examinee || "未填寫",
+            durationSeconds: state.timerSeconds,
+            answers: JSON.parse(JSON.stringify(state.answers)),
+            synced: false
+          };
+          state.history.unshift(record);
+          safeSetStorage(STORAGE_KEYS.HISTORY, state.history);
+          renderQuiz();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+
+          if (isValidGasUrl(state.syncConfig.url) && state.syncConfig.autoPush) {
+            await pushSubmissionToSheets(record);
+          } else {
+            showToast("已完成交卷並儲存至本機紀錄！");
+          }
+        };
+
+        if (missingFields.length > 0 || unanswered.length > 0) {
+          const parts = [];
+          if (missingFields.length > 0) parts.push(`尚未填寫${missingFields.join("與")}`);
+          if (unanswered.length > 0) parts.push(`尚有 ${unanswered.length} 題未完成比對實驗室判讀（${unanswered.join("、")}）`);
+          openConfirmModal({
+            title: "尚有未填寫項目，仍要交卷嗎？",
+            desc: parts.join("；") + "。您仍可先交卷檢視，之後隨時返回修改。",
+            okText: "直接交卷",
+            onConfirm: doSubmit
+          });
+        } else {
+          doSubmit();
+        }
+      });
+
+      // Confirm modal buttons
+      document.getElementById("btn-modal-cancel").addEventListener("click", closeConfirmModal);
+      document.getElementById("btn-modal-ok").addEventListener("click", () => {
+        const fn = state.confirmAction;
+        closeConfirmModal();
+        if (typeof fn === "function") fn();
+      });
+
+      // Result view buttons
+      document.getElementById("btn-push-current-result").addEventListener("click", async () => {
+        if (!isValidGasUrl(state.syncConfig.url)) {
+          openSyncModal("config");
+          return;
+        }
+        const currentRec = state.history[0] && state.history[0].timestamp === state.lastSubmittedAt
+          ? state.history[0]
+          : {
+              timestamp: state.lastSubmittedAt || formatTimestamp(),
+              role: state.role || "未填寫",
+              examinee: state.examinee || "未填寫",
+              answers: state.answers,
+              synced: false
+            };
+        await pushSubmissionToSheets(currentRec);
+      });
+
+      document.getElementById("btn-back-to-edit").addEventListener("click", () => {
+        state.submitted = false;
+        renderQuiz();
+      });
+
+      document.getElementById("btn-copy-tsv").addEventListener("click", () => {
+        const rec = {
+          timestamp: state.lastSubmittedAt || formatTimestamp(),
+          role: state.role || "未填寫",
+          examinee: state.examinee || "未填寫",
+          answers: state.answers
+        };
+        const tsvRow = buildRowArray(rec).join("\t");
+        copyTextToClipboard(tsvRow, "已複製 TSV，可直接貼上 Google 試算表「表單回覆」！");
+      });
+
+      document.getElementById("btn-export-csv").addEventListener("click", () => {
+        const rec = {
+          timestamp: state.lastSubmittedAt || formatTimestamp(),
+          role: state.role || "未填寫",
+          examinee: state.examinee || "未填寫",
+          answers: state.answers
+        };
+        const safeName = (state.examinee || "examinee").replace(/[^\w\u4e00-\u9fa5-]/g, "_");
+        downloadCsv([rec], `115年細胞病理能力試驗_${safeName}.csv`);
+      });
+
+      document.getElementById("btn-print-report").addEventListener("click", () => {
+        window.print();
+      });
+
+      // Answer key modal
+      function collectKeyFromModal() {
+        QUESTIONS.forEach(q => {
+          const labEl = document.querySelector(`[data-key-lab="${q.id}"]`);
+          const singleEl = document.querySelector(`[data-key-single="${q.id}"]`);
+          state.answerKey[q.id] = {
+            labResult: labEl ? labEl.value : "",
+            singleChoice: singleEl ? singleEl.value : ""
+          };
+        });
+        safeSetStorage(STORAGE_KEYS.KEY, state.answerKey);
+      }
+
+      document.getElementById("btn-open-key-modal").addEventListener("click", openKeyModal);
+      document.getElementById("btn-result-open-key").addEventListener("click", openKeyModal);
+      document.getElementById("btn-close-key-modal").addEventListener("click", () => {
+        document.getElementById("modal-key").classList.add("hidden");
+      });
+
+      document.getElementById("btn-save-key").addEventListener("click", () => {
+        collectKeyFromModal();
+        document.getElementById("modal-key").classList.add("hidden");
+        renderQuiz();
+        showToast(`已儲存標準答案（共設定 ${getKeyCount()} / ${QUESTIONS.length} 題）`);
+      });
+
+      document.getElementById("btn-save-and-push-key").addEventListener("click", async () => {
+        collectKeyFromModal();
+        document.getElementById("modal-key").classList.add("hidden");
+        renderQuiz();
+        await pushAnswerKeyToSheets();
+      });
+
+      document.getElementById("btn-clear-key").addEventListener("click", () => {
+        state.answerKey = createEmptyAnswerKey();
+        safeSetStorage(STORAGE_KEYS.KEY, state.answerKey);
+        openKeyModal();
+        updateHeaderBadges();
+        if (state.submitted) renderResults();
+        showToast("已清空標準答案");
+      });
+
+      document.getElementById("btn-export-key").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(state.answerKey, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "115年細胞病理能力試驗_標準答案.json";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast("已匯出標準答案 JSON");
+      });
+
+      document.getElementById("input-import-key").addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || "{}"));
+            QUESTIONS.forEach(q => {
+              if (parsed[q.id]) {
+                state.answerKey[q.id] = {
+                  labResult: parsed[q.id].labResult || "",
+                  singleChoice: parsed[q.id].singleChoice || ""
+                };
+              }
+            });
+            safeSetStorage(STORAGE_KEYS.KEY, state.answerKey);
+            openKeyModal();
+            updateHeaderBadges();
+            if (state.submitted) renderResults();
+            showToast("成功匯入標準答案 JSON");
+          } catch (err) {
+            showToast("JSON 格式錯誤，無法匯入");
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = "";
+      });
+
+      // History modal
+      document.getElementById("btn-open-history-modal").addEventListener("click", openHistoryModal);
+      document.getElementById("btn-close-history-modal").addEventListener("click", () => {
+        document.getElementById("modal-history").classList.add("hidden");
+      });
+
+      document.getElementById("tab-history-local").addEventListener("click", () => {
+        state.historyTab = "local";
+        renderHistoryList();
+      });
+      document.getElementById("tab-history-cloud").addEventListener("click", async () => {
+        state.historyTab = "cloud";
+        renderHistoryList();
+        if (isValidGasUrl(state.syncConfig.url) && state.cloudHistory.length === 0) {
+          await pullFromSheets(true);
+          renderHistoryList();
+        }
+      });
+      document.getElementById("btn-refresh-cloud-history").addEventListener("click", async () => {
+        await pullFromSheets(false);
+        renderHistoryList();
+      });
+
+      document.getElementById("history-modal-body").addEventListener("click", async (e) => {
+        const loadBtn = e.target.closest("[data-history-load]");
+        if (loadBtn) {
+          const rec = state.history[Number(loadBtn.getAttribute("data-history-load"))];
+          if (!rec) return;
+          state.role = rec.role === "未填寫" ? "" : (rec.role || "");
+          state.examinee = rec.examinee === "未填寫" ? "" : (rec.examinee || "");
+          document.getElementById("role-input").value = state.role;
+          document.getElementById("examinee-input").value = state.examinee;
+          state.answers = JSON.parse(JSON.stringify(rec.answers));
+          state.lastSubmittedAt = rec.timestamp;
+          state.lastSubmittedSynced = Boolean(rec.synced);
+          state.timerSeconds = rec.durationSeconds || 0;
+          state.submitted = true;
+          document.getElementById("modal-history").classList.add("hidden");
+          renderQuiz();
+          return;
+        }
+        const cloudLoadBtn = e.target.closest("[data-cloud-load]");
+        if (cloudLoadBtn) {
+          const rec = state.cloudHistory[Number(cloudLoadBtn.getAttribute("data-cloud-load"))];
+          if (!rec) return;
+          state.role = rec.role || "";
+          state.examinee = rec.examinee || "";
+          document.getElementById("role-input").value = state.role;
+          document.getElementById("examinee-input").value = state.examinee;
+          state.answers = JSON.parse(JSON.stringify(rec.answers));
+          state.lastSubmittedAt = rec.timestamp;
+          state.lastSubmittedSynced = true;
+          state.timerSeconds = 0;
+          state.submitted = true;
+          document.getElementById("modal-history").classList.add("hidden");
+          renderQuiz();
+          return;
+        }
+        const pushBtn = e.target.closest("[data-history-push]");
+        if (pushBtn) {
+          const rec = state.history[Number(pushBtn.getAttribute("data-history-push"))];
+          if (!rec) return;
+          const ok = await pushSubmissionToSheets(rec);
+          if (ok) renderHistoryList();
+          return;
+        }
+        const csvBtn = e.target.closest("[data-history-csv]");
+        if (csvBtn) {
+          const rec = state.history[Number(csvBtn.getAttribute("data-history-csv"))];
+          if (!rec) return;
+          downloadCsv([rec], `115年細胞病理能力試驗_${rec.examinee || "紀錄"}.csv`);
+        }
+      });
+
+      document.getElementById("btn-export-all-history").addEventListener("click", () => {
+        if (state.history.length === 0) {
+          showToast("目前沒有可匯出的本機紀錄");
+          return;
+        }
+        downloadCsv(state.history, "115年細胞病理能力試驗_全部表單回覆.csv");
+      });
+
+      // Analytics Dashboard Controls
+      document.getElementById("btn-toggle-analytics").addEventListener("click", async () => {
+        state.viewAnalytics = !state.viewAnalytics;
+        renderQuiz();
+        if (state.viewAnalytics && isValidGasUrl(state.syncConfig.url)) {
+          await pullFromSheets(true);
+          renderAnalytics();
+          lucide.createIcons();
+        }
+      });
+
+      document.getElementById("btn-analytics-back").addEventListener("click", () => {
+        state.viewAnalytics = false;
+        renderQuiz();
+      });
+
+      document.getElementById("btn-analytics-sync").addEventListener("click", async () => {
+        await pullFromSheets(false);
+        renderAnalytics();
+        lucide.createIcons();
+      });
+
+      document.getElementById("analytics-source-select").addEventListener("change", (e) => {
+        state.analyticsSource = e.target.value;
+        renderAnalytics();
+        lucide.createIcons();
+      });
+
+      document.getElementById("analytics-role-filter").addEventListener("change", (e) => {
+        state.analyticsRoleFilter = e.target.value;
+        renderAnalytics();
+        lucide.createIcons();
+      });
+
+      document.getElementById("btn-analytics-open-key").addEventListener("click", openKeyModal);
+      document.getElementById("btn-analytics-export").addEventListener("click", exportAnalyticsCsv);
+      document.getElementById("btn-analytics-print").addEventListener("click", () => window.print());
+
+      document.getElementById("btn-clear-history").addEventListener("click", () => {
+        if (state.history.length === 0) return;
+        document.getElementById("modal-history").classList.add("hidden");
+        openConfirmModal({
+          title: "清除全部本機交卷紀錄？",
+          desc: "此操作會移除本機瀏覽器中的所有歷史交卷資料（不會影響 Google 試算表上的雲端資料）。",
+          okText: "確認清除",
+          onConfirm: () => {
+            state.history = [];
+            safeSetStorage(STORAGE_KEYS.HISTORY, []);
+            updateHeaderBadges();
+            showToast("已清除所有本機歷史紀錄");
+          }
+        });
+      });
+    }
+
+    // =========================================================================
+    // 11. Init
+    // =========================================================================
+    window.addEventListener("DOMContentLoaded", () => {
+      loadSavedState();
+      bindEvents();
+      renderQuiz();
+      startTimerLoop();
+      if (isValidGasUrl(state.syncConfig.url)) {
+        pullFromSheets(true);
+      }
+    });
+  </script>
+</body>
+</html>
